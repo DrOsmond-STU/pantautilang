@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pantau Tilang Kendaraan</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>Pantau Tilang</h1>
+  <nav>
+    <button id="btnSetelan">Jadwal</button>
+    <button id="btnImpor">Impor Excel</button>
+    <button id="btnTambah">Tambah kendaraan</button>
+  </nav>
+</header>
+
+<main>
+  <section class="jadwal" aria-live="polite">
+    <div>
+      <p class="besar" id="ringkas"></p>
+      <p class="redup" id="rinci"></p>
+    </div>
+    <button class="utama" id="btnMulai">Mulai cek</button>
+  </section>
+
+  <div class="alat">
+    <div class="saring" id="saring" role="group" aria-label="Saring status"></div>
+    <input type="search" id="cari" placeholder="Cari plat, pemilik, kendaraan" aria-label="Cari">
+    <button id="btnEkspor">Ekspor Excel</button>
+  </div>
+
+  <div class="aksi" id="aksi" hidden>
+    <span id="terpilih"></span>
+    <button id="btnCekPilih">Cek yang dipilih</button>
+    <button id="btnHapusPilih" class="bahaya">Hapus</button>
+  </div>
+
+  <div class="tabel">
+    <table>
+      <thead><tr>
+        <th><input type="checkbox" id="semua" aria-label="Pilih semua yang tampil"></th>
+        <th>Nomor polisi</th><th>Kendaraan</th><th>Rangka / mesin</th><th>Status</th><th>Terakhir dicek</th><th>Pantau</th><th><span class="sr">Tindakan</span></th>
+      </tr></thead>
+      <tbody id="isi"></tbody>
+    </table>
+    <div id="kosong" class="kosong" hidden></div>
+  </div>
+  <p class="redup kaki">Data tersimpan di browser ini saja. Ekspor berkala sebagai cadangan. Aplikasi ini bukan milik kepolisian; hasil resmi ada di etle-pmj.id.</p>
+</main>
+
+<dialog id="dlgForm"><form method="dialog">
+  <h2 id="judulForm"></h2>
+  <label>Nomor polisi <input name="plat" placeholder="B 1234 ABC" required autocomplete="off"></label>
+  <div class="dua">
+    <label>Nomor rangka <input name="rangka" required autocomplete="off"></label>
+    <label>Nomor mesin <input name="mesin" required autocomplete="off"></label>
+  </div>
+  <p class="redup">Lengkap atau 5 karakter terakhir, sesuai STNK.</p>
+  <label>Kendaraan <input name="kendaraan" placeholder="Toyota Avanza 2021"></label>
+  <label>Pemilik / pemegang <input name="pemilik"></label>
+  <label>Catatan <input name="catatan"></label>
+  <p class="galat" role="alert"></p>
+  <menu><button type="button" data-tutup>Batal</button><button class="utama">Simpan</button></menu>
+</form></dialog>
+
+<dialog id="dlgImpor"><form method="dialog">
+  <h2>Impor Excel</h2>
+  <p>Pilih berkas .xls, .xlsx, atau .csv. Kolom wajib: nomor polisi, nomor rangka, nomor mesin.</p>
+  <p><button type="button" class="tautan" id="btnTemplate">Unduh contoh berkas</button></p>
+  <input type="file" id="berkas" accept=".xls,.xlsx,.xlsm,.csv" aria-label="Berkas Excel">
+  <div id="pratinjau"></div>
+  <menu><button type="button" data-tutup>Batal</button><button class="utama" id="btnSimpanImpor" disabled>Impor</button></menu>
+</form></dialog>
+
+<dialog id="dlgSetelan"><form method="dialog">
+  <h2>Jadwal pengecekan</h2>
+  <label>Periksa jadwal dan ingatkan setiap (menit) <input name="ingatMenit" type="number" min="1" max="10080" required></label>
+  <div class="dua">
+    <label>Cek ulang tiap kendaraan setiap <input name="ulang" type="number" min="1" required></label>
+    <label>Satuan <select name="satuan"><option value="1">menit</option><option value="60">jam</option><option value="1440">hari</option></select></label>
+  </div>
+  <label class="cek"><input name="notifikasi" type="checkbox"> Tampilkan notifikasi</label>
+  <p class="redup">Pengingat berjalan selama Chrome terbuka.</p>
+  <menu><button type="button" data-tutup>Batal</button><button class="utama">Simpan</button></menu>
+</form></dialog>
+
+<dialog id="dlgRiwayat"><form method="dialog">
+  <h2 id="judulRiwayat"></h2>
+  <div id="riwayat"></div>
+  <menu><button>Tutup</button></menu>
+</form></dialog>
+
+<div id="pesan" role="status"></div>
+<script src="lib/xlsx.full.min.js"></script>
+<script src="common.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

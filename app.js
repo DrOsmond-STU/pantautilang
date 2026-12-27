@@ -1,0 +1,250 @@
+const $ = (s, r = document) => r.querySelector(s);
+const kirim = (m) => chrome.runtime.sendMessage(m);
+const state = { vehicles: [], history: [], settings: DEFAULT_SETTINGS, session: null, alarm: null, saring: 'semua', pilih: new Set() };
+
+const el = (tag, cls, ...isi) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  e.append(...isi.filter((x) => x != null));
+  return e;
+};
+const tombol = (teks, fn, cls = '') => { const b = el('button', cls, teks); b.type = 'button'; b.onclick = fn; return b; };
+const waktu = (t) => new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+function lama(menit) {
+  if (menit % 1440 === 0) return `${menit / 1440} hari`;
+  if (menit % 60 === 0) return `${menit / 60} jam`;
+  return `${menit} menit`;
+}
+let tPesan;
+function pesan(s) {
+  $('#pesan').textContent = s; $('#pesan').classList.add('ada');
+  clearTimeout(tPesan); tPesan = setTimeout(() => $('#pesan').classList.remove('ada'), 4000);
+}
+
+async function muat() {
+  const d = await chrome.storage.local.get(['vehicles', 'history', 'settings', 'session']);
+  state.vehicles = Object.values(d.vehicles || {}).sort((a, b) => a.plat.localeCompare(b.plat, 'id', { numeric: true }));
+  state.history = d.history || [];
+  state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
+  state.session = d.session || null;
+  state.alarm = await chrome.alarms.get('jadwal');
+  const ada = new Set(state.vehicles.map((v) => v.id));
+  state.pilih.forEach((id) => ada.has(id) || state.pilih.delete(id));
+  gambar();
+}
+
+const SARING = {
+  semua: ['Semua', () => true],
+  tempo: ['Perlu dicek', (v) => perluCek(v, state.settings)],
+  tilang: ['Ada tilang', (v) => v.status === 'tilang'],
+  aman: ['Tidak ada tilang', (v) => v.status === 'aman'],
+  beda: ['Data tidak cocok', (v) => v.status === 'beda']
+};
+
+function tampil() {
+  const q = $('#cari').value.trim().toLowerCase(), qb = bersih(q);
+  return state.vehicles.filter(SARING[state.saring][1]).filter((v) =>
+    !q || (qb && bersih(v.plat).includes(qb)) || [v.kendaraan, v.pemilik, v.catatan].join(' ').toLowerCase().includes(q));
+}
+
+function gambar() {
+  const semua = state.vehicles, n = semua.filter(SARING.tempo[1]).length, t = semua.filter(SARING.tilang[1]).length, b = semua.filter(SARING.beda[1]).length;
+  $('#ringkas').textContent = !semua.length ? 'Belum ada kendaraan'
+    : n ? `${n} dari ${semua.length} kendaraan perlu dicek` : 'Tidak ada yang perlu dicek sekarang';
+  const jam = state.alarm && new Date(state.alarm.scheduledTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  $('#rinci').textContent = [t ? `${t} kendaraan ada tilang.` : '', b ? `${b} data tidak cocok, periksa nomor rangka dan mesinnya.` : '',
+    `Cek ulang tiap ${lama(state.settings.ulangMenit)}.`, jam ? `Pengingat berikutnya pukul ${jam}.` : ''].filter(Boolean).join(' ');
+  $('#btnMulai').disabled = !n && !state.session;
+  $('#btnMulai').textContent = state.session ? 'Lanjutkan sesi' : n ? `Mulai cek ${n} kendaraan` : 'Mulai cek';
+
+  $('#saring').replaceChildren(...Object.entries(SARING).map(([k, [nama, f]]) => {
+    const b = tombol(`${nama} ${semua.filter(f).length}`, () => { state.saring = k; gambar(); });
+    b.setAttribute('aria-pressed', state.saring === k);
+    return b;
+  }));
+
+  const list = tampil();
+  $('#isi').replaceChildren(...list.map(baris));
+  $('.tabel table').hidden = !list.length;
+  const k = $('#kosong'); k.hidden = !!list.length;
+  if (!list.length) k.replaceChildren(...(semua.length ? [el('p', '', 'Tidak ada kendaraan yang sesuai.')]
+    : [el('p', '', 'Isi database lewat Excel atau tambahkan satu per satu.'), tombol('Impor Excel', bukaImpor, 'utama')]));
+  $('#semua').checked = !!list.length && list.every((v) => state.pilih.has(v.id));
+  $('#aksi').hidden = !state.pilih.size;
+  $('#terpilih').textContent = `${state.pilih.size} dipilih`;
+}
+
+function centang(label, on, fn) {
+  const c = el('input'); c.type = 'checkbox'; c.checked = on; c.setAttribute('aria-label', label);
+  c.onchange = () => fn(c.checked);
+  return c;
+}
+
+function baris(v) {
+  const tempo = perluCek(v, state.settings);
+  const td = (...x) => el('td', '', ...x);
+  return el('tr', '',
+    td(centang(`Pilih ${v.plat}`, state.pilih.has(v.id), (on) => { on ? state.pilih.add(v.id) : state.pilih.delete(v.id); gambar(); })),
+    td(el('span', 'plat', v.plat)),
+    td(v.kendaraan || '-', v.pemilik ? el('small', '', v.pemilik) : null),
+    td(`…${v.rangka.slice(-5)} / …${v.mesin.slice(-5)}`),
+    td(el('span', `st ${v.status}`, STATUS[v.status])),
+    td(v.lastCheck ? waktu(v.lastCheck) : 'Belum pernah', tempo && v.lastCheck ? el('small', 'tempo', 'Perlu dicek ulang') : null),
+    td(centang(`Pantau ${v.plat}`, v.aktif, (aktif) => kirim({ t: 'aktif', id: v.id, aktif }))),
+    td(el('div', 'baris',
+      tombol('Cek', () => mulai([v.id])),
+      tombol('Riwayat', () => bukaRiwayat(v)),
+      tombol('Ubah', () => bukaForm(v)))));
+}
+
+async function mulai(ids) {
+  const r = await kirim({ t: 'mulai', ids });
+  if (r?.error) pesan(r.error);
+  else if (r?.lanjut && ids) pesan('Masih ada sesi berjalan. Selesaikan atau akhiri dulu.');
+}
+
+// Tambah / ubah
+let idUbah = null;
+function bukaForm(v) {
+  idUbah = v?.id || null;
+  const f = $('#dlgForm form'); f.reset(); $('.galat', f).textContent = '';
+  $('#judulForm').textContent = v ? `Ubah ${v.plat}` : 'Tambah kendaraan';
+  if (v) for (const k of ['plat', 'rangka', 'mesin', 'kendaraan', 'pemilik', 'catatan']) f.elements[k].value = v[k] || '';
+  $('#dlgForm').showModal();
+}
+$('#dlgForm form').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target, r = await kirim({ t: 'simpan', v: { ...Object.fromEntries(new FormData(f)), id: idUbah } });
+  if (r?.error) { $('.galat', f).textContent = r.error; return; }
+  $('#dlgForm').close(); pesan('Kendaraan disimpan');
+};
+
+// Impor
+const ALIAS = {
+  plat: ['nopol', 'nopolisi', 'nomorpolisi', 'plat', 'platnomor', 'nomorplat', 'noplat', 'tnkb', 'nomorkendaraan', 'nokendaraan'],
+  rangka: ['rangka', 'norangka', 'nomorrangka', 'vin', 'chassis', 'nochassis', '5digitterakhirnomorrangka'],
+  mesin: ['mesin', 'nomesin', 'nomormesin', 'engine', 'noengine', '5digitterakhirnomormesin'],
+  kendaraan: ['kendaraan', 'merk', 'merek', 'tipe', 'type', 'jenis', 'model', 'merktipe', 'jeniskendaraan'],
+  pemilik: ['pemilik', 'nama', 'namapemilik', 'pemegang', 'pengguna', 'driver', 'pemilikpemegang'],
+  catatan: ['catatan', 'keterangan', 'ket']
+};
+// Excel sering menyimpan nomor sebagai angka; pertahankan bentuk tampilannya bila berupa digit utuh
+function teksSel(c) {
+  if (!c || c.v == null || c.t === 'e') return '';
+  if (c.t === 'n') return /^\d+$/.test(c.w || '') ? c.w : String(c.v);
+  return String(c.v).trim();
+}
+function bacaSheet(ws) {
+  if (!ws?.['!ref']) return null;
+  const r = XLSX.utils.decode_range(ws['!ref']);
+  const sel = (R, C) => teksSel(ws[XLSX.utils.encode_cell({ r: R, c: C })]);
+  for (let R = r.s.r; R <= Math.min(r.e.r, r.s.r + 20); R++) {
+    const peta = {};
+    for (let C = r.s.c; C <= r.e.c; C++) {
+      const h = sel(R, C).toLowerCase().replace(/[^a-z0-9]/g, '');
+      for (const k in ALIAS) if (!(k in peta) && ALIAS[k].includes(h)) { peta[k] = C; break; }
+    }
+    if (!('plat' in peta && 'rangka' in peta && 'mesin' in peta)) continue;
+    const rows = [];
+    for (let B = R + 1; B <= r.e.r; B++) {
+      const o = { baris: B + 1 };
+      for (const k in peta) o[k] = sel(B, peta[k]);
+      if (o.plat || o.rangka || o.mesin) rows.push(o);
+    }
+    return rows;
+  }
+  return null;
+}
+let siapImpor = [];
+function bukaImpor() {
+  siapImpor = []; $('#berkas').value = ''; $('#pratinjau').replaceChildren(); $('#btnSimpanImpor').disabled = true;
+  $('#btnSimpanImpor').textContent = 'Impor';
+  $('#dlgImpor').showModal();
+}
+$('#berkas').onchange = async (e) => {
+  const file = e.target.files[0], out = $('#pratinjau');
+  siapImpor = []; $('#btnSimpanImpor').disabled = true; out.replaceChildren();
+  if (!file) return;
+  let rows = null;
+  try {
+    const csv = /\.csv$/i.test(file.name);
+    // raw: angka di CSV dibaca sebagai teks supaya nol di depan tidak hilang
+    const wb = csv ? XLSX.read(await file.text(), { type: 'string', raw: true }) : XLSX.read(await file.arrayBuffer());
+    for (const n of wb.SheetNames) if ((rows = bacaSheet(wb.Sheets[n]))) break;
+  } catch { out.append(el('p', 'galat', 'Berkas tidak bisa dibaca. Pastikan bukan berkas berkata sandi.')); return; }
+  if (!rows) { out.append(el('p', 'galat', 'Kolom nomor polisi, nomor rangka, dan nomor mesin tidak ditemukan. Lihat contoh berkas.')); return; }
+
+  const ada = new Set(state.vehicles.map((v) => v.plat)), lihat = new Set(), salah = [];
+  let baru = 0, ubah = 0;
+  for (const r of rows) {
+    const h = validasi(r);
+    if (h.error) { salah.push(`Baris ${r.baris}: ${h.error}`); continue; }
+    if (lihat.has(h.data.plat)) { salah.push(`Baris ${r.baris}: ${h.data.plat} muncul dua kali, baris ini dilewati`); continue; }
+    lihat.add(h.data.plat); ada.has(h.data.plat) ? ubah++ : baru++;
+    siapImpor.push(r);
+  }
+  out.append(el('p', '', `${baru} kendaraan baru, ${ubah} diperbarui, ${salah.length} baris dilewati.`));
+  if (salah.length) out.append(el('ul', '', ...salah.slice(0, 100).map((s) => el('li', '', s))));
+  $('#btnSimpanImpor').disabled = !siapImpor.length;
+  $('#btnSimpanImpor').textContent = `Impor ${siapImpor.length} kendaraan`;
+};
+$('#dlgImpor form').onsubmit = async (e) => {
+  e.preventDefault();
+  if (!siapImpor.length) return;
+  const r = await kirim({ t: 'impor', rows: siapImpor });
+  $('#dlgImpor').close();
+  pesan(r?.error || `${r.baru} ditambahkan, ${r.ubah} diperbarui`);
+};
+
+function unduh(rows, nama) {
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = rows[0].map((h) => ({ wch: Math.max(16, h.length + 2) }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Kendaraan');
+  XLSX.writeFile(wb, nama);
+}
+const KOLOM = ['Nomor Polisi', 'Nomor Rangka', 'Nomor Mesin', 'Kendaraan', 'Pemilik', 'Catatan'];
+$('#btnTemplate').onclick = () => unduh([KOLOM, ['B 1234 ABC', 'MHKA1BA1JKK012345', '1NRF012345', 'Contoh Avanza', 'Contoh pemilik', 'Hapus baris contoh ini']], 'contoh-kendaraan.xlsx');
+$('#btnEkspor').onclick = () => {
+  if (!state.vehicles.length) return pesan('Belum ada data untuk diekspor');
+  unduh([[...KOLOM, 'Status', 'Terakhir Dicek', 'Teks Hasil'], ...state.vehicles.map((v) =>
+    [v.plat, v.rangka, v.mesin, v.kendaraan, v.pemilik, v.catatan, STATUS[v.status], v.lastCheck ? waktu(v.lastCheck) : '', v.info])], 'data-kendaraan.xlsx');
+};
+
+// Jadwal
+$('#btnSetelan').onclick = () => {
+  const f = $('#dlgSetelan form').elements, s = state.settings;
+  const sat = [1440, 60, 1].find((x) => s.ulangMenit % x === 0);
+  f.ingatMenit.value = s.ingatMenit; f.ulang.value = s.ulangMenit / sat; f.satuan.value = sat; f.notifikasi.checked = s.notifikasi;
+  $('#dlgSetelan').showModal();
+};
+$('#dlgSetelan form').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  await kirim({ t: 'setelan', settings: { ingatMenit: f.ingatMenit.value, ulangMenit: f.ulang.value * f.satuan.value, notifikasi: f.notifikasi.checked } });
+  $('#dlgSetelan').close(); await muat(); pesan('Jadwal disimpan');
+};
+
+function bukaRiwayat(v) {
+  $('#judulRiwayat').textContent = `Riwayat ${v.plat}`;
+  const h = state.history.filter((x) => x.vid === v.id);
+  $('#riwayat').replaceChildren(...(h.length ? h.map((x) => el('article', '',
+    el('span', `st ${x.status}`, STATUS[x.status]), el('small', 'redup', `  ${waktu(x.at)}`), x.info ? el('pre', '', x.info) : null))
+    : [el('p', '', 'Belum pernah dicek.')]));
+  $('#dlgRiwayat').showModal();
+}
+
+$('#btnMulai').onclick = () => mulai();
+$('#btnTambah').onclick = () => bukaForm();
+$('#btnImpor').onclick = bukaImpor;
+$('#cari').oninput = gambar;
+$('#semua').onchange = (e) => { tampil().forEach((v) => (e.target.checked ? state.pilih.add(v.id) : state.pilih.delete(v.id))); gambar(); };
+$('#btnCekPilih').onclick = () => mulai([...state.pilih]);
+$('#btnHapusPilih').onclick = () => {
+  if (confirm(`Hapus ${state.pilih.size} kendaraan beserta riwayatnya? Tidak bisa dibatalkan.`)) kirim({ t: 'hapus', ids: [...state.pilih] });
+};
+document.querySelectorAll('[data-tutup]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
+
+chrome.storage.onChanged.addListener(muat);
+setInterval(muat, 60000);
+muat();
