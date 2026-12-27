@@ -1,6 +1,6 @@
 """Uji menyeluruh dengan tiruan form ETLE. Tidak menghubungi situs asli.
 Pakai: python tests/test_e2e.py [--gambar]"""
-import shutil, sys, tempfile
+import re, shutil, sys, tempfile
 from pathlib import Path
 import openpyxl
 from playwright.sync_api import sync_playwright
@@ -31,6 +31,16 @@ FORM = '''<html><body><h1>Situs tiruan untuk uji</h1>
 <label for=m>5 digit terakhir nomor mesin</label><input id=m name=m><button id=cek>Cek Data</button></form></body></html>'''
 HASIL = ['Tidak ditemukan pelanggaran untuk kendaraan ini', 'Kode referensi: AB123 Pasal 287', 'Data kendaraan tidak ditemukan']
 SARAN = ['Tidak ada tilang', 'Ada tilang', 'Data tidak cocok']
+# Kalimat perkiraan, bukan teks asli ETLE
+UJI_SARAN = [
+    ('Verifikasi tidak valid, coba lagi', None), ('Gagal memuat verifikasi', None),
+    ('Tidak terdaftar pelanggaran untuk kendaraan ini', 'aman'), ('Data pelanggaran tidak ditemukan', 'aman'),
+    ('Kendaraan Anda tidak memiliki pelanggaran', 'aman'), ('Tidak ditemukan 1 pelanggaran pun', 'aman'),
+    ('Ditemukan 1 pelanggaran', 'tilang'), ('Terdapat 12 data pelanggaran', 'tilang'),
+    ('Kode Referensi\nAB123\nPasal\n287', 'tilang'), ('Ditemukan 0 pelanggaran', None),
+    ('Kendaraan tidak terdaftar', 'beda'), ('Nomor rangka tidak valid', 'beda'),
+    ('Data tidak cocok, pelanggaran tidak ditemukan', 'beda'), ('Data tidak tersedia', None),
+]
 kiriman, galat = [], []
 
 def layani(route):
@@ -59,6 +69,10 @@ with sync_playwright() as p:
     sw = c.service_workers[0] if c.service_workers else c.wait_for_event('serviceworker')
     a = c.new_page(); a.on('pageerror', lambda e: galat.append(str(e)))
     a.goto(f"chrome-extension://{sw.url.split('/')[2]}/app.html")
+
+    fungsi = re.search(r'function saran\(teks\) \{.*?\n  \}', isi.read_text(encoding='utf-8'), re.S)[0]
+    for teks, harap in UJI_SARAN:
+        cocok((teks, a.evaluate(f'(t) => {{ {fungsi}; return saran(t); }}', teks)), (teks, harap))
 
     for f, teks in (('a.xlsx', '3 kendaraan baru, 0 diperbarui, 2 baris dilewati.'),
                     ('a.xlsx', '0 kendaraan baru, 3 diperbarui, 2 baris dilewati.'),

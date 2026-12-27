@@ -117,9 +117,11 @@
 
   // Menebak hasil dari teks yang baru muncul. Hanya saran; pengguna yang memutuskan.
   function saran(teks) {
-    if (/tidak\s+(cocok|sesuai|valid|terdaftar)|kendaraan\s+tidak\s+ditemukan/i.test(teks)) return 'beda';
-    if (/(tidak\s+(ada|ditemukan|memiliki|terdapat)|belum\s+(ada|memiliki)|nihil)[^.\n]*(pelanggaran|tilang)|(pelanggaran|tilang)[^.\n]*tidak\s+(ada|ditemukan)/i.test(teks)) return 'aman';
-    if (/pasal\s+\d|(kode|nomor)\s+referensi\s*:?\s*\S*\d/i.test(teks)) return 'tilang';
+    // Verifikasi manusia yang gagal bukan hasil pengecekan
+    if (/(verifikasi|captcha)[^.\n]*(gagal|tidak\s+(valid|berhasil|sesuai)|kedaluwarsa)|gagal[^.\n]*(verifikasi|captcha)/i.test(teks)) return null;
+    if (/tidak\s+(cocok|sesuai|valid)|tidak\s+terdaftar(?![^.\n]*(pelanggaran|tilang))|kendaraan\s+tidak\s+ditemukan/i.test(teks)) return 'beda';
+    if (/(tidak\s+(ada|ditemukan|memiliki|terdapat|terdaftar)|belum\s+(ada|memiliki)|nihil)[^.\n]*(pelanggaran|tilang)|(pelanggaran|tilang)[^.\n]*tidak\s+(ada|ditemukan)/i.test(teks)) return 'aman';
+    if (/(ada|ditemukan|memiliki|terdapat)\s+[1-9]\d*\s+(data\s+)?(pelanggaran|tilang)|pasal\s+\d|(kode|nomor)\s+referensi\s*:?\s*\S*\d/i.test(teks)) return 'tilang';
     return null;
   }
 
