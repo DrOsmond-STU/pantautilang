@@ -18,7 +18,7 @@ async function api(m) {
     if (d.masuk) d.error = 'Anda belum masuk. Buka aplikasi Pantau Tilang, masuk, lalu coba lagi.';
     return d;
   } catch {
-    return { error: 'Server Pantau Tilang tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.' };
+    return { error: 'Server Pantau Tilang tidak bisa dihubungi. Periksa koneksi, buka aplikasi web Pantau Tilang di tab lain, lalu coba lagi.' };
   }
 }
 

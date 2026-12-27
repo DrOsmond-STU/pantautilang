@@ -106,4 +106,5 @@ Uji tidak mengirim apa pun ke etle-pmj.id maupun server asli. Tambahkan `--gamba
 
 - Repo di-deploy lewat Git Deploy ke `/home/semestat/tilang-app`. Folder web subdomain: `/home/semestat/tilang-app/web/public`.
 - Pengaturan dan sandi database: `/home/semestat/tilang-config.php` (di luar repo dan di luar folder web, izin 0600).
+- Hosting punya pemeriksaan anti-bot yang kadang membalas halaman "One moment, please" (HTML, status 200), termasuk untuk `api.php`. Jangan diakali; jawaban yang bukan JSON diperlakukan sebagai gagal dan pengguna diminta mencoba lagi.
 - Admin pertama dibuat lewat `masuk.html#buat=TOKEN` dengan `token_awal` dari berkas pengaturan. Tabel dibuat saat itu.

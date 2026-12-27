@@ -6,7 +6,7 @@ async function kirim(m) {
     r = await (await fetch('api.php', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pantau': '1' }, body: JSON.stringify(m)
     })).json();
-  } catch { return { error: 'Server tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.' }; }
+  } catch { return { error: 'Server tidak bisa dihubungi. Periksa koneksi, muat ulang halaman, lalu coba lagi.' }; }
   if (r.masuk) location.replace('masuk.html');
   return r;
 }

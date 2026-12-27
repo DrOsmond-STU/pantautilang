@@ -16,6 +16,6 @@ form.onsubmit = async (e) => {
     })).json();
     if (r.ok) return location.replace('./');
     galat.textContent = r.error;
-  } catch { galat.textContent = 'Server tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.'; }
+  } catch { galat.textContent = 'Server tidak bisa dihubungi. Periksa koneksi, muat ulang halaman, lalu coba lagi.'; }
   tombol.disabled = false;
 };
