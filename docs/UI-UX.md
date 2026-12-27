@@ -42,7 +42,8 @@ Ciri khasnya adalah pelat nomor: putih, huruf tebal, garis tepi gelap. Dipakai u
 
 ### 1. Dashboard (`gambar/1-dashboard.png`)
 
-- **Kepala:** Jadwal, Impor Excel, Tambah kendaraan.
+- **Kepala:** Akun, Pengguna dan Jadwal (hanya admin), Impor Excel, Tambah kendaraan.
+- **Ajakan pasang ekstensi:** muncul di atas ringkasan bila ekstensi tidak terdeteksi.
 - **Ringkasan:** satu kalimat besar tentang kondisi sekarang dan tombol utama. Teks tombol menyebut jumlah, misalnya "Mulai cek 4 kendaraan".
 - **Alat:** saringan status dengan jumlah, pencarian, Ekspor Excel.
 - **Tabel:** pilih, nomor polisi, kendaraan dan pemilik, 5 digit rangka/mesin, status, terakhir dicek, pantau, tindakan.
@@ -75,12 +76,17 @@ Panel gelap 320px di kanan bawah. Gambar memakai situs tiruan, jadi halaman di b
 - **Isi:** urutan kendaraan, pelat, instruksi, Catat hasil, Lewati.
 - **Hasil:** kutipan teks baru dari halaman, tiga pilihan status, Ulangi, Lewati. Status yang disarankan berwarna putih, tetapi tidak pernah dipilih otomatis.
 - **Selesai / form tidak ditemukan:** pesan singkat dan satu tindakan lanjutan.
+- **Gagal menyimpan:** pesan di dalam panel, pilihan status tetap ada untuk dicoba lagi.
 - "Akhiri sesi" selalu tersedia. Hasil yang sudah dicatat tetap tersimpan.
 - Panel tidak boleh menutupi atau meniru kotak verifikasi maupun tombol "Cek Data".
 
 ### 6. Riwayat dan notifikasi
 
-Riwayat menampilkan status, waktu, dan teks hasil, terbaru di atas. Notifikasi menyebut jumlah kendaraan dan langsung memulai sesi saat diklik. Badge ikon menampilkan jumlah yang jatuh tempo.
+Riwayat menampilkan status, waktu, nama pencatat, dan teks hasil, terbaru di atas. Notifikasi menyebut jumlah kendaraan dan langsung memulai sesi saat diklik. Badge ikon menampilkan jumlah yang jatuh tempo, atau "!" bila pengguna belum masuk.
+
+### 7. Pengguna dan masuk (`gambar/7-pengguna.png`, `gambar/8-masuk.png`)
+
+Admin menambah, menonaktifkan, dan mengatur ulang sandi pengguna. Halaman masuk hanya berisi nama akun dan kata sandi; tidak ada pendaftaran terbuka.
 
 ## Penulisan
 

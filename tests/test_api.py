@@ -1,0 +1,85 @@
+"""Uji server: masuk, izin, dan aturan bisnis. Pakai: python tests/test_api.py"""
+import io, time, urllib.request, zipfile
+from alat import TOKEN, Klien, Server, cocok
+
+V = dict(plat='b1234abc', rangka='MHKA1BA1JKK012345', mesin='1NRF-0123-45', kendaraan='Avanza', pemilik='Andi', catatan='')
+
+with Server() as s:
+    a = Klien(s.url)
+    # Belum masuk
+    cocok(a('data')['masuk'], True); cocok(a.kode, 401)
+    assert 'tidak berlaku' in a('buat_admin', token='salah', akun='admin', sandi='rahasia-1234')['error']
+    assert 'tidak berlaku' in a('buat_admin', token=['x'], akun='admin', sandi='rahasia-1234')['error']
+    cocok(a('buat_admin', token=TOKEN, akun='admin', sandi='pendek')['error'], 'Kata sandi minimal 10 karakter.')
+    cocok(a('buat_admin', token=TOKEN, akun='Admin', nama='Admin Uji', sandi='rahasia-1234'), {'ok': True})
+    assert 'HttpOnly' in a.atribut and 'SameSite=Lax' in a.atribut
+    assert 'sudah dibuat' in Klien(s.url)('buat_admin', token=TOKEN, akun='x2x', sandi='rahasia-1234')['error']
+    cocok(a('data', _header=False)['error'], 'Permintaan tidak dikenal.')  # permintaan lintas situs
+
+    # Kendaraan
+    cocok(a('simpan', v=V), {'ok': True})
+    cocok(a('simpan', v={**V, 'plat': 'B 1234 ABC'})['error'], 'B 1234 ABC sudah ada di database.')
+    assert 'tidak dikenali' in a('simpan', v={**V, 'plat': 'ngawur'})['error']
+    assert 'rangka minimal 5' in a('simpan', v={**V, 'plat': 'B 2 A', 'rangka': '123'})['error']
+    v = a('data')['vehicles'][0]
+    cocok((v['plat'], v['mesin'], v['status'], v['lastCheck'], v['aktif']), ('B 1234 ABC', '1NRF012345', 'belum', None, True))
+    cocok(a('impor', rows=[{'plat': 'B1234ABC', 'rangka': V['rangka'], 'mesin': V['mesin'], 'pemilik': 'Budi'}, {'plat': 'x'},
+                           {'plat': 'B 7 Z', 'rangka': '00123', 'mesin': '99999'}]), {'ok': True, 'baru': 1, 'ubah': 1})
+    d = {x['plat']: x for x in a('data')['vehicles']}
+    cocok((d['B 1234 ABC']['kendaraan'], d['B 1234 ABC']['pemilik'], d['B 7 Z']['rangka']), ('Avanza', 'Budi', '00123'))
+
+    # Antrean dan hasil
+    cocok(a('tempo')['n'], 2)
+    q = a('antrean')['queue']
+    cocok(sorted(q[0]), ['id', 'mesin', 'plat', 'rangka'])
+    cocok({x['plat']: (x['rangka'], x['mesin']) for x in q}, {'B 1234 ABC': ('12345', '12345'), 'B 7 Z': ('00123', '99999')})
+    x = next(i for i in q if i['plat'] == 'B 1234 ABC'); z = next(i for i in q if i['plat'] == 'B 7 Z')
+    assert 'diubah saat' in a('hasil', **{**x, 'mesin': '00000'}, status='aman')['error']
+    cocok(a('hasil', **x, status='ngawur')['error'], 'Status tidak dikenal.')
+    cocok(a('hasil', **x, status='tilang', info='Pasal 287 <b>'), {'ok': True})
+    cocok(a('hasil', **z, status='beda', info=''), {'ok': True})
+    cocok(a('tempo')['n'], 0)
+    h = a('riwayat', id=x['id'])['history']
+    cocok([(i['status'], i['info'], i['oleh']) for i in h], [('tilang', 'Pasal 287 <b>', 'Admin Uji')])
+    s.sql('UPDATE kendaraan SET lastCheck = lastCheck - 90000000')
+    cocok([i['plat'] for i in a('antrean')['queue']], ['B 1234 ABC'])  # "beda" tidak ikut
+    a('aktif', id=x['id'], aktif=False); cocok(a('tempo')['n'], 0); a('aktif', id=x['id'], aktif=True)
+    # Keterangan saja tidak mengubah status; nomor mesin mengembalikan ke "belum"
+    a('simpan', v={**d['B 1234 ABC'], 'catatan': 'baru'})
+    cocok(next(i for i in a('data')['vehicles'] if i['id'] == x['id'])['status'], 'tilang')
+    a('simpan', v={**d['B 1234 ABC'], 'mesin': 'ABCDE'})
+    n = next(i for i in a('data')['vehicles'] if i['id'] == x['id']); cocok((n['status'], n['lastCheck'], n['info']), ('belum', None, ''))
+    a('setelan', settings={'ingatMenit': 0, 'ulangMenit': 99999999, 'notifikasi': False})
+    cocok(a('data')['settings'], {'ingatMenit': 1, 'ulangMenit': 525600, 'notifikasi': False})
+
+    # Izin anggota
+    cocok(a('pengguna_tambah', nama='Citra', akun='citra', sandi='sandi-citra-1', peran='anggota'), {'ok': True})
+    b = Klien(s.url)
+    cocok(b('masuk', akun='CITRA', sandi='sandi-citra-1'), {'ok': True})
+    cocok(len(b('data')['vehicles']), 2)
+    for t in ('setelan', 'pengguna', 'pengguna_tambah', 'pengguna_aktif', 'pengguna_sandi'):
+        cocok(b(t)['error'], 'Hanya admin yang bisa melakukan ini.')
+    ada = {p['akun']: p for p in a('pengguna')['pengguna']}
+    assert 'sandi' not in ada['citra']
+    assert 'sendiri' in a('pengguna_aktif', id=ada['admin']['id'], aktif=False)['error']
+    b2 = Klien(s.url); b2('masuk', akun='citra', sandi='sandi-citra-1')
+    cocok(b('ganti_sandi', lama='salah', baru='sandi-citra-2')['error'], 'Kata sandi lama salah.')
+    cocok(b('ganti_sandi', lama='sandi-citra-1', baru='sandi-citra-2'), {'ok': True})
+    assert 'vehicles' in b('data') and b2('data')['masuk']  # perangkat lain keluar
+    a('pengguna_aktif', id=ada['citra']['id'], aktif=False)
+    cocok(b('data')['masuk'], True); cocok(b.kode, 401)
+    cocok(b('masuk', akun='citra', sandi='sandi-citra-2')['error'], 'Akun atau kata sandi salah.')
+
+    # Unduh ekstensi hanya setelah masuk
+    unduh = lambda c: urllib.request.urlopen(urllib.request.Request(s.url + 'ekstensi.php', headers={'Cookie': c})).read()
+    assert b'<title>Masuk' in unduh('')
+    isi = zipfile.ZipFile(io.BytesIO(unduh(a.cookie))).namelist()
+    for f in ('manifest.json', 'background.js', 'content.js', 'jembatan.js', 'icons/128.png'): assert f'pantau-tilang/{f}' in isi, isi
+
+    cocok(a('hapus', ids=[x['id']]), {'ok': True}); cocok(a('riwayat', id=x['id'])['history'], [])
+    lama = a.cookie; a('keluar'); a.cookie = lama; cocok(a('data')['masuk'], True)
+
+    # Pembatasan percobaan masuk
+    for _ in range(8): cocok(b('masuk', akun='admin', sandi='salah')['error'], 'Akun atau kata sandi salah.')
+    assert 'Terlalu banyak' in b('masuk', akun='admin', sandi='rahasia-1234')['error']
+print('Semua uji server lolos')

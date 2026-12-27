@@ -1,6 +1,6 @@
 # Pantau Tilang Kendaraan
 
-Ekstensi Chrome/Edge (Manifest V3) untuk menyimpan database kendaraan, menjadwalkan pengecekan tilang elektronik, dan mengisi form "Cek Data" di https://etle-pmj.id. Semua teks antarmuka berbahasa Indonesia.
+Aplikasi web dengan login (https://tilang.semestateknologiutama.com) untuk menyimpan database kendaraan bersama dan jadwal pengecekan tilang elektronik, ditambah ekstensi Chrome/Edge (Manifest V3) yang mengingatkan dan mengisi form "Cek Data" di https://etle-pmj.id. Semua teks antarmuka berbahasa Indonesia.
 
 Baca `docs/UI-UX.md` sebelum mengubah tampilan.
 
@@ -17,27 +17,40 @@ Form "Cek Data" dilindungi Cloudflare Turnstile ("Verifikasi bahwa Anda adalah m
 
 | Berkas | Isi |
 |---|---|
-| `manifest.json` | Izin: `storage`, `unlimitedStorage`, `alarms`, `notifications` |
-| `common.js` | Setelan awal, label status, `validasi()`, `perluCek()`. Dipakai background dan app |
-| `background.js` | Satu-satunya penulis data. Alarm, notifikasi, badge, sesi cek |
-| `app.html`, `app.css`, `app.js` | Dashboard, dialog, impor dan ekspor Excel |
-| `content.js` | Pengisi form dan panel di etle-pmj.id |
-| `lib/xlsx.full.min.js` | SheetJS 0.20.3 dari paket npm `@e965/xlsx`. Jangan ganti dengan `xlsx` 0.18.5 di npm yang sudah usang |
-| `tests/test_e2e.py` | Uji menyeluruh dengan tiruan form ETLE |
+| `web/public/` | Folder web: `index.html`, `app.css`, `app.js` (dashboard), `masuk.html`, `masuk.js`, `common.js` |
+| `web/public/api.php` | Satu pintu untuk semua data. Pesan JSON `{ t: 'nama_aksi', ... }` |
+| `web/public/ekstensi.php` | Membuat zip ekstensi dari folder `ekstensi/`, hanya untuk yang sudah masuk |
+| `web/src/inti.php` | Koneksi, skema tabel, sesi masuk, `validasi()` |
+| `web/src/aksi.php` | Semua aksi, dibagi `$umum`, `$anggota`, `$admin` |
+| `web/config.contoh.php` | Contoh pengaturan server |
+| `web/public/lib/xlsx.full.min.js` | SheetJS 0.20.3 dari paket npm `@e965/xlsx`. Jangan ganti dengan `xlsx` 0.18.5 di npm yang sudah usang |
+| `ekstensi/background.js` | Alarm, notifikasi, badge, sesi cek. Mengambil antrean dan mengirim hasil ke server |
+| `ekstensi/jembatan.js` | Penghubung halaman aplikasi web dengan ekstensi |
+| `ekstensi/content.js` | Pengisi form dan panel di etle-pmj.id |
+| `tests/` | `test_api.py` (server), `test_e2e.py` (web, ekstensi, dan tiruan ETLE), `alat.py` |
 
-Tanpa framework, tanpa proses build, tanpa server. Pertahankan kecuali diminta lain.
+PHP 8.1+ dan MySQL/MariaDB. Tanpa framework dan tanpa proses build. Pertahankan kecuali diminta lain.
 
-## Data (`chrome.storage.local`)
+## Data
+
+Di MySQL (skema lengkap di `skema()`):
 
 ```
-vehicles: { [id]: { id, plat, rangka, mesin, kendaraan, pemilik, catatan,
-                    aktif, status, lastCheck, info, dibuat } }
-history:  [ { vid, plat, at, status, info } ]          // terbaru di depan, maksimal 5000
-settings: { ingatMenit: 30, ulangMenit: 1440, notifikasi: true }
-session:  { queue: [id], idx, fase: 'isi'|'hasil', tabId, baseline: [baris teks] } | null
+kendaraan:   id, plat, rangka, mesin, kendaraan, pemilik, catatan, aktif, status, lastCheck, info, dibuat
+riwayat:     vid, plat, at, status, info, oleh
+setelan:     ingatMenit 30, ulangMenit 1440, notifikasi 1     // berlaku untuk semua pengguna
+pengguna:    akun, nama, sandi (bcrypt), peran admin|anggota, aktif
+sesi:        token (hash SHA-256), pengguna_id, sampai
+gagal_masuk: ip, akun, at
 ```
 
-Status: `belum`, `aman`, `tilang`, `beda` (data tidak cocok).
+Di ekstensi (`chrome.storage.local`), hanya sesi cek yang berjalan:
+
+```
+session: { queue: [{ id, plat, rangka, mesin }], idx, fase: 'isi'|'hasil', tabId, baseline: [baris teks] } | null
+```
+
+Waktu dalam milidetik. Status: `belum`, `aman`, `tilang`, `beda` (data tidak cocok).
 
 ## Aturan bisnis
 
@@ -51,19 +64,24 @@ Status: `belum`, `aman`, `tilang`, `beda` (data tidak cocok).
 
 ## Alur sesi
 
-1. App mengirim `mulai`. Background membuat antrean dan membuka tab etle-pmj.id.
+1. Halaman web mengirim `mulai` lewat `jembatan.js`. Background meminta `antrean` ke server dan membuka tab etle-pmj.id.
 2. `content.js` meminta `sesi`. Tanpa sesi aktif di tab itu, skrip berhenti dan halaman tidak disentuh.
 3. Fase `isi`: tiga kolom diisi. Pengguna mencentang verifikasi dan menekan "Cek Data".
 4. Event `submit` mengirim `terkirim` beserta teks halaman saat itu (`baseline`), lalu fase menjadi `hasil`.
-5. Panel menampilkan teks baru dan menyorot status yang disarankan. Pengguna memilih, background menyimpan, lalu lanjut ke kendaraan berikutnya.
+5. Panel menampilkan teks baru dan menyorot status yang disarankan. Pengguna memilih, background mengirim `hasil` ke server, dan sesi hanya maju bila server sudah menyimpannya.
 
 ## Hal teknis yang perlu dijaga
 
-- Semua perubahan data lewat pesan ke `background.js`, dalam antrean `serial()`, supaya tidak saling menimpa.
-- Halaman web hanya menerima data kendaraan yang sedang dicek. Pesan dari halaman dicek berdasarkan URL dan `tabId`.
+- Izin diperiksa di server (`jalankan()`), bukan dengan menyembunyikan tombol.
+- Setiap permintaan ke `api.php` wajib membawa header `X-Pantau` (pelindung permintaan lintas situs).
+- `validasi()` dan aturan jatuh tempo ada di `common.js` dan di `web/src`. Ubah keduanya bersamaan.
+- Perubahan sesi di ekstensi lewat antrean `serial()`, supaya tidak saling menimpa.
+- Ekstensi hanya menerima 5 karakter terakhir rangka dan mesin. Halaman ETLE hanya menerima kendaraan yang sedang dicek.
+- Pesan dari halaman dicek berdasarkan URL dan `tabId`.
 - Tampilkan data dengan `textContent`, bukan `innerHTML`.
 - Kolom form dicari lewat teks label, karena ada dua kolom "Nomor polisi" di halaman. Ambil yang satu form dengan nomor rangka.
 - Pindah ke `https://etle-pmj.id/` tanpa `#hash` dan jangan pakai `reload()`, supaya form tidak terkirim ulang.
+- Sandi database tidak boleh masuk git.
 
 ## Belum terverifikasi
 
@@ -71,14 +89,21 @@ Halaman hasil asli belum pernah dilihat. Pola di fungsi `saran()` (`content.js`)
 
 ## Menjalankan
 
-Pasang: `chrome://extensions`, aktifkan Mode pengembang, "Muat yang belum dibuka", pilih folder ini. Setelah mengubah kode, klik ikon muat ulang pada kartu ekstensi dan muat ulang tab yang terbuka.
+Ekstensi: `chrome://extensions`, Mode pengembang, "Muat yang belum dibuka", pilih folder `ekstensi/`. Setelah mengubah kode, klik muat ulang pada kartu ekstensi dan muat ulang tab yang terbuka.
 
-Uji:
+Uji (perlu PHP dengan pdo_mysql dan zip, serta MariaDB; server uji dinyalakan sendiri di folder sementara):
 
 ```
 pip install playwright openpyxl
 playwright install chromium
+python tests/test_api.py
 python tests/test_e2e.py
 ```
 
-Uji memakai situs tiruan dan tidak mengirim apa pun ke etle-pmj.id. Tambahkan `--gambar` untuk memperbarui `docs/gambar/`.
+Uji tidak mengirim apa pun ke etle-pmj.id maupun server asli. Tambahkan `--gambar` pada `test_e2e.py` untuk memperbarui `docs/gambar/`.
+
+## Hosting
+
+- Repo di-deploy lewat Git Deploy ke `/home/semestat/tilang-app`. Folder web subdomain: `/home/semestat/tilang-app/web/public`.
+- Pengaturan dan sandi database: `/home/semestat/tilang-config.php` (di luar repo dan di luar folder web, izin 0600).
+- Admin pertama dibuat lewat `masuk.html#buat=TOKEN` dengan `token_awal` dari berkas pengaturan. Tabel dibuat saat itu.

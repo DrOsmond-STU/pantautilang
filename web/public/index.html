@@ -11,13 +11,19 @@
 <header>
   <h1>Pantau Tilang</h1>
   <nav>
-    <button id="btnSetelan">Jadwal</button>
+    <button id="btnAkun">Akun</button>
+    <button id="btnPengguna" hidden>Pengguna</button>
+    <button id="btnSetelan" hidden>Jadwal</button>
     <button id="btnImpor">Impor Excel</button>
     <button id="btnTambah">Tambah kendaraan</button>
   </nav>
 </header>
 
 <main>
+  <section class="pasang" id="pasang" hidden>
+    <p>Ekstensi Pantau Tilang belum terpasang di browser ini. Ekstensi diperlukan untuk mengisi form ETLE dan menampilkan pengingat.</p>
+    <button id="btnPasang">Pasang ekstensi</button>
+  </section>
   <section class="jadwal" aria-live="polite">
     <div>
       <p class="besar" id="ringkas"></p>
@@ -48,7 +54,7 @@
     </table>
     <div id="kosong" class="kosong" hidden></div>
   </div>
-  <p class="redup kaki">Data tersimpan di browser ini saja. Ekspor berkala sebagai cadangan. Aplikasi ini bukan milik kepolisian; hasil resmi ada di etle-pmj.id.</p>
+  <p class="redup kaki">Data tersimpan di server dan terlihat oleh semua pengguna yang punya akun. Aplikasi ini bukan milik kepolisian; hasil resmi ada di etle-pmj.id.</p>
 </main>
 
 <dialog id="dlgForm"><form method="dialog">
@@ -83,7 +89,7 @@
     <label>Satuan <select name="satuan"><option value="1">menit</option><option value="60">jam</option><option value="1440">hari</option></select></label>
   </div>
   <label class="cek"><input name="notifikasi" type="checkbox"> Tampilkan notifikasi</label>
-  <p class="redup">Pengingat berjalan selama Chrome terbuka.</p>
+  <p class="redup">Berlaku untuk semua pengguna. Pengingat berjalan selama Chrome terbuka dan ekstensi terpasang.</p>
   <menu><button type="button" data-tutup>Batal</button><button class="utama">Simpan</button></menu>
 </form></dialog>
 
@@ -91,6 +97,42 @@
   <h2 id="judulRiwayat"></h2>
   <div id="riwayat"></div>
   <menu><button>Tutup</button></menu>
+</form></dialog>
+
+<dialog id="dlgPasang"><form method="dialog">
+  <h2>Pasang ekstensi</h2>
+  <ol>
+    <li><a href="ekstensi.php" download>Unduh ekstensi</a>, lalu ekstrak ke folder tetap. Jangan hapus folder itu setelah dipasang.</li>
+    <li>Buka <strong>chrome://extensions</strong> (di Edge: <strong>edge://extensions</strong>).</li>
+    <li>Aktifkan "Mode pengembang".</li>
+    <li>Klik "Muat yang belum dibuka", lalu pilih folder pantau-tilang.</li>
+    <li>Muat ulang halaman ini.</li>
+  </ol>
+  <menu><button class="utama">Tutup</button></menu>
+</form></dialog>
+
+<dialog id="dlgAkun"><form method="dialog">
+  <h2 id="judulAkun"></h2>
+  <label>Kata sandi lama <input name="lama" type="password" autocomplete="current-password" required></label>
+  <label>Kata sandi baru <input name="baru" type="password" autocomplete="new-password" minlength="10" required></label>
+  <p class="redup">Minimal 10 karakter.</p>
+  <p class="galat" role="alert"></p>
+  <menu><button type="button" id="btnKeluar">Keluar</button><button type="button" data-tutup>Batal</button><button class="utama">Ganti kata sandi</button></menu>
+</form></dialog>
+
+<dialog id="dlgPengguna"><form method="dialog">
+  <h2>Pengguna</h2>
+  <div id="daftarPengguna"></div>
+  <h3 id="judulPengguna">Tambah pengguna</h3>
+  <div class="dua">
+    <label>Nama lengkap <input name="nama" autocomplete="off" required></label>
+    <label>Nama akun <input name="akun" autocomplete="off" autocapitalize="none" required></label>
+    <label>Kata sandi awal <input name="sandi" type="text" autocomplete="off" minlength="10" required></label>
+    <label>Peran <select name="peran"><option value="anggota">Anggota</option><option value="admin">Admin</option></select></label>
+  </div>
+  <p class="redup">Semua pengguna bisa mengelola kendaraan. Admin juga bisa mengatur jadwal dan pengguna.</p>
+  <p class="galat" role="alert"></p>
+  <menu><button type="button" data-tutup>Tutup</button><button class="utama">Tambah pengguna</button></menu>
 </form></dialog>
 
 <div id="pesan" role="status"></div>

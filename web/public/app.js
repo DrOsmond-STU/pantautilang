@@ -1,6 +1,16 @@
 const $ = (s, r = document) => r.querySelector(s);
-const kirim = (m) => chrome.runtime.sendMessage(m);
-const state = { vehicles: [], history: [], settings: DEFAULT_SETTINGS, session: null, alarm: null, saring: 'semua', pilih: new Set() };
+// Semua data lewat server; server memeriksa masuk dan izin
+async function kirim(m) {
+  let r;
+  try {
+    r = await (await fetch('api.php', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pantau': '1' }, body: JSON.stringify(m)
+    })).json();
+  } catch { return { error: 'Server tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.' }; }
+  if (r.masuk) location.replace('masuk.html');
+  return r;
+}
+const state = { saya: null, vehicles: [], settings: DEFAULT_SETTINGS, ekstensi: null, siap: false, saring: 'semua', pilih: new Set() };
 
 const el = (tag, cls, ...isi) => {
   const e = document.createElement(tag);
@@ -21,17 +31,41 @@ function pesan(s) {
   clearTimeout(tPesan); tPesan = setTimeout(() => $('#pesan').classList.remove('ada'), 4000);
 }
 
+// Ekstensi dihubungi lewat jembatan.js yang disisipkannya ke halaman ini
+let nomor = 0;
+const tunggu = new Map();
+function ekstensi(t, ids, batas = 30000) {
+  return new Promise((beres) => {
+    const no = ++nomor;
+    tunggu.set(no, beres);
+    setTimeout(() => { tunggu.delete(no); beres(null); }, batas);
+    window.postMessage({ dari: 'web', no, t, ids }, location.origin);
+  });
+}
+window.addEventListener('message', (e) => {
+  if (e.source !== window || e.origin !== location.origin || e.data?.dari !== 'ekstensi') return;
+  if (e.data.siap || e.data.berubah) { muat(); return; }
+  tunggu.get(e.data.no)?.(e.data.hasil);
+  tunggu.delete(e.data.no);
+});
+
+let urutan = 0;
 async function muat() {
-  const d = await chrome.storage.local.get(['vehicles', 'history', 'settings', 'session']);
-  state.vehicles = Object.values(d.vehicles || {}).sort((a, b) => a.plat.localeCompare(b.plat, 'id', { numeric: true }));
-  state.history = d.history || [];
-  state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
-  state.session = d.session || null;
-  state.alarm = await chrome.alarms.get('jadwal');
+  const ini = ++urutan;
+  const [d, x] = await Promise.all([kirim({ t: 'data' }), ekstensi('status', null, 1500)]);
+  if (ini !== urutan) return; // sudah ada pemuatan yang lebih baru
+  state.ekstensi = x;
+  if (d.error) { if (!d.masuk) { pesan(d.error); gambar(); } return; }
+  state.siap = true;
+  state.saya = d.saya;
+  state.vehicles = d.vehicles.sort((a, b) => a.plat.localeCompare(b.plat, 'id', { numeric: true }));
+  state.settings = d.settings;
   const ada = new Set(state.vehicles.map((v) => v.id));
   state.pilih.forEach((id) => ada.has(id) || state.pilih.delete(id));
   gambar();
 }
+// Setelah mengubah data: gambar ulang dan samakan badge ekstensi
+const berubah = () => { ekstensi('segarkan'); return muat(); };
 
 const SARING = {
   semua: ['Semua', () => true],
@@ -48,14 +82,17 @@ function tampil() {
 }
 
 function gambar() {
+  if (!state.siap) return;
+  $('#btnSetelan').hidden = $('#btnPengguna').hidden = state.saya.peran !== 'admin';
+  $('#pasang').hidden = !!state.ekstensi;
   const semua = state.vehicles, n = semua.filter(SARING.tempo[1]).length, t = semua.filter(SARING.tilang[1]).length, b = semua.filter(SARING.beda[1]).length;
   $('#ringkas').textContent = !semua.length ? 'Belum ada kendaraan'
     : n ? `${n} dari ${semua.length} kendaraan perlu dicek` : 'Tidak ada yang perlu dicek sekarang';
-  const jam = state.alarm && new Date(state.alarm.scheduledTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  const jam = state.ekstensi?.alarm && new Date(state.ekstensi.alarm).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   $('#rinci').textContent = [t ? `${t} kendaraan ada tilang.` : '', b ? `${b} data tidak cocok, periksa nomor rangka dan mesinnya.` : '',
     `Cek ulang tiap ${lama(state.settings.ulangMenit)}.`, jam ? `Pengingat berikutnya pukul ${jam}.` : ''].filter(Boolean).join(' ');
-  $('#btnMulai').disabled = !n && !state.session;
-  $('#btnMulai').textContent = state.session ? 'Lanjutkan sesi' : n ? `Mulai cek ${n} kendaraan` : 'Mulai cek';
+  $('#btnMulai').disabled = !n && !state.ekstensi?.sesi;
+  $('#btnMulai').textContent = state.ekstensi?.sesi ? 'Lanjutkan sesi' : n ? `Mulai cek ${n} kendaraan` : 'Mulai cek';
 
   $('#saring').replaceChildren(...Object.entries(SARING).map(([k, [nama, f]]) => {
     const b = tombol(`${nama} ${semua.filter(f).length}`, () => { state.saring = k; gambar(); });
@@ -90,7 +127,7 @@ function baris(v) {
     td(`…${v.rangka.slice(-5)} / …${v.mesin.slice(-5)}`),
     td(el('span', `st ${v.status}`, STATUS[v.status])),
     td(v.lastCheck ? waktu(v.lastCheck) : 'Belum pernah', tempo && v.lastCheck ? el('small', 'tempo', 'Perlu dicek ulang') : null),
-    td(centang(`Pantau ${v.plat}`, v.aktif, (aktif) => kirim({ t: 'aktif', id: v.id, aktif }))),
+    td(centang(`Pantau ${v.plat}`, v.aktif, async (aktif) => { const r = await kirim({ t: 'aktif', id: v.id, aktif }); if (r.error) pesan(r.error); berubah(); })),
     td(el('div', 'baris',
       tombol('Cek', () => mulai([v.id])),
       tombol('Riwayat', () => bukaRiwayat(v)),
@@ -98,8 +135,10 @@ function baris(v) {
 }
 
 async function mulai(ids) {
-  const r = await kirim({ t: 'mulai', ids });
-  if (r?.error) pesan(r.error);
+  if (!state.ekstensi) return $('#dlgPasang').showModal();
+  const r = await ekstensi('mulai', ids);
+  if (!r) pesan('Ekstensi tidak menjawab. Muat ulang halaman ini.');
+  else if (r.error) pesan(r.error);
   else if (r?.lanjut && ids) pesan('Masih ada sesi berjalan. Selesaikan atau akhiri dulu.');
 }
 
@@ -116,7 +155,7 @@ $('#dlgForm form').onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target, r = await kirim({ t: 'simpan', v: { ...Object.fromEntries(new FormData(f)), id: idUbah } });
   if (r?.error) { $('.galat', f).textContent = r.error; return; }
-  $('#dlgForm').close(); pesan('Kendaraan disimpan');
+  $('#dlgForm').close(); pesan('Kendaraan disimpan'); berubah();
 };
 
 // Impor
@@ -193,7 +232,8 @@ $('#dlgImpor form').onsubmit = async (e) => {
   if (!siapImpor.length) return;
   const r = await kirim({ t: 'impor', rows: siapImpor });
   $('#dlgImpor').close();
-  pesan(r?.error || `${r.baru} ditambahkan, ${r.ubah} diperbarui`);
+  pesan(r.error || `${r.baru} ditambahkan, ${r.ubah} diperbarui`);
+  berubah();
 };
 
 function unduh(rows, nama) {
@@ -221,15 +261,17 @@ $('#btnSetelan').onclick = () => {
 $('#dlgSetelan form').onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target.elements;
-  await kirim({ t: 'setelan', settings: { ingatMenit: f.ingatMenit.value, ulangMenit: f.ulang.value * f.satuan.value, notifikasi: f.notifikasi.checked } });
-  $('#dlgSetelan').close(); await muat(); pesan('Jadwal disimpan');
+  const r = await kirim({ t: 'setelan', settings: { ingatMenit: f.ingatMenit.value, ulangMenit: f.ulang.value * f.satuan.value, notifikasi: f.notifikasi.checked } });
+  $('#dlgSetelan').close(); await berubah(); pesan(r.error || 'Jadwal disimpan');
 };
 
-function bukaRiwayat(v) {
+async function bukaRiwayat(v) {
   $('#judulRiwayat').textContent = `Riwayat ${v.plat}`;
-  const h = state.history.filter((x) => x.vid === v.id);
+  const r = await kirim({ t: 'riwayat', id: v.id });
+  if (r.error) return pesan(r.error);
+  const h = r.history;
   $('#riwayat').replaceChildren(...(h.length ? h.map((x) => el('article', '',
-    el('span', `st ${x.status}`, STATUS[x.status]), el('small', 'redup', `  ${waktu(x.at)}`), x.info ? el('pre', '', x.info) : null))
+    el('span', `st ${x.status}`, STATUS[x.status]), el('small', 'redup', `  ${waktu(x.at)}, oleh ${x.oleh}`), x.info ? el('pre', '', x.info) : null))
     : [el('p', '', 'Belum pernah dicek.')]));
   $('#dlgRiwayat').showModal();
 }
@@ -240,11 +282,61 @@ $('#btnImpor').onclick = bukaImpor;
 $('#cari').oninput = gambar;
 $('#semua').onchange = (e) => { tampil().forEach((v) => (e.target.checked ? state.pilih.add(v.id) : state.pilih.delete(v.id))); gambar(); };
 $('#btnCekPilih').onclick = () => mulai([...state.pilih]);
-$('#btnHapusPilih').onclick = () => {
-  if (confirm(`Hapus ${state.pilih.size} kendaraan beserta riwayatnya? Tidak bisa dibatalkan.`)) kirim({ t: 'hapus', ids: [...state.pilih] });
+$('#btnHapusPilih').onclick = async () => {
+  if (!confirm(`Hapus ${state.pilih.size} kendaraan beserta riwayatnya untuk semua pengguna? Tidak bisa dibatalkan.`)) return;
+  const r = await kirim({ t: 'hapus', ids: [...state.pilih] });
+  if (r.error) pesan(r.error);
+  berubah();
+};
+
+// Akun
+$('#btnPasang').onclick = () => $('#dlgPasang').showModal();
+$('#btnAkun').onclick = () => {
+  const f = $('#dlgAkun form'); f.reset(); $('.galat', f).textContent = '';
+  $('#judulAkun').textContent = `${state.saya.nama} (${state.saya.akun})`;
+  $('#dlgAkun').showModal();
+};
+$('#btnKeluar').onclick = async () => {
+  const r = await kirim({ t: 'keluar' });
+  if (r.error) return pesan(r.error);
+  await ekstensi('segarkan', null, 3000);
+  location.replace('masuk.html');
+};
+$('#dlgAkun form').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target, r = await kirim({ t: 'ganti_sandi', lama: f.lama.value, baru: f.baru.value });
+  if (r.error) { $('.galat', f).textContent = r.error; return; }
+  $('#dlgAkun').close(); pesan('Kata sandi diganti');
+};
+
+// Pengguna (admin)
+async function gambarPengguna() {
+  const r = await kirim({ t: 'pengguna' }), out = $('#daftarPengguna');
+  if (r.error) return out.replaceChildren(el('p', 'galat', r.error));
+  const jalankan = async (m, teks) => { const h = await kirim(m); pesan(h.error || teks); gambarPengguna(); };
+  out.replaceChildren(...r.pengguna.map((p) => el('div', 'orang',
+    el('span', '', p.nama, el('small', 'redup', `${p.akun}, ${p.peran}${p.aktif ? '' : ', nonaktif'}`)),
+    ...(p.id === state.saya.id ? [] : [
+      tombol('Atur ulang sandi', () => {
+        const sandi = prompt(`Kata sandi baru untuk ${p.nama} (minimal 10 karakter):`);
+        if (sandi) jalankan({ t: 'pengguna_sandi', id: p.id, sandi }, 'Kata sandi diatur ulang');
+      }),
+      tombol(p.aktif ? 'Nonaktifkan' : 'Aktifkan', () => jalankan({ t: 'pengguna_aktif', id: p.id, aktif: !p.aktif }, p.aktif ? 'Pengguna dinonaktifkan' : 'Pengguna diaktifkan'))
+    ]))));
+}
+$('#btnPengguna').onclick = () => {
+  const f = $('#dlgPengguna form'); f.reset(); $('.galat', f).textContent = '';
+  gambarPengguna(); $('#dlgPengguna').showModal();
+};
+$('#dlgPengguna form').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target, r = await kirim({ t: 'pengguna_tambah', ...Object.fromEntries(new FormData(f)) });
+  $('.galat', f).textContent = r.error || '';
+  if (r.error) return;
+  f.reset(); gambarPengguna(); pesan('Pengguna ditambahkan');
 };
 document.querySelectorAll('[data-tutup]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
 
-chrome.storage.onChanged.addListener(muat);
+window.addEventListener('focus', muat);
 setInterval(muat, 60000);
 muat();

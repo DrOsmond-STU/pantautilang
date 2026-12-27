@@ -3,8 +3,9 @@
 // Kotak "Verifikasi bahwa Anda adalah manusia" dan tombol "Cek Data"
 // sengaja TIDAK disentuh: keduanya harus dilakukan oleh pengguna.
 (async () => {
-  const kirim = (m) => chrome.runtime.sendMessage(m);
-  let sesi = await kirim({ t: 'sesi' });
+  let sesi = null;
+  const kirim = (m) => chrome.runtime.sendMessage({ ...m, id: sesi?.id });
+  sesi = await kirim({ t: 'sesi' });
   if (!sesi) return;
 
   const kolom = (re) => {
@@ -46,7 +47,7 @@
     .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#c3cdc9;font-size:13px}
     .plat{display:inline-block;background:#fff;color:#16201d;border-radius:6px;padding:4px 12px;font-weight:700;font-size:20px;letter-spacing:.04em;
       box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3.5px #16201d}
-    p{margin:12px 0}.kutip{max-height:110px;overflow:auto;background:#ffffff14;border-radius:6px;padding:8px;font-size:13px;white-space:pre-wrap;color:#e4eae8}
+    p{margin:12px 0}.galat{color:#ffb4ab;font-weight:600}.kutip{max-height:110px;overflow:auto;background:#ffffff14;border-radius:6px;padding:8px;font-size:13px;white-space:pre-wrap;color:#e4eae8}
     .b{display:grid;gap:8px}button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 12px;cursor:pointer;background:#ffffff1f;color:#fff;text-align:left}
     button:hover{background:#ffffff33}button:focus-visible{outline:3px solid #8fd3ff;outline-offset:2px}
     .saran{background:#fff;color:#16201d}.saran:hover{background:#e6ecea}
@@ -85,7 +86,17 @@
 
   // URL tanpa #hash supaya halaman dimuat baru, bukan mengirim ulang form
   const kembali = () => location.assign('https://etle-pmj.id/');
-  const lanjut = (s) => { s ? kembali() : selesai('Semua kendaraan dalam sesi ini sudah selesai.'); };
+  const lanjut = (s) => {
+    if (s?.error) return galat(s.error);
+    s ? kembali() : selesai('Semua kendaraan dalam sesi ini sudah selesai.');
+  };
+  // Hasil belum tersimpan: panel tetap terbuka supaya pengguna bisa mencoba lagi
+  function galat(teks) {
+    const p = root.querySelector('.p');
+    p.querySelector('.galat')?.remove();
+    const g = el('p', 'galat', teks); g.setAttribute('role', 'alert');
+    p.append(g);
+  }
 
   // Cadangan bila pengiriman form tidak terdeteksi
   async function bukaHasil() {
@@ -132,7 +143,7 @@
     if (teks === terakhir) return;
     terakhir = teks;
     const s = saran(teks);
-    const catat = (status) => async () => lanjut(await kirim({ t: 'hasil', id: sesi.id, status, info: teks }));
+    const catat = (status) => async () => lanjut(await kirim({ t: 'hasil', status, info: teks }));
     const b = el('div', 'b');
     b.append(
       tombol('Tidak ada tilang', catat('aman'), s === 'aman' ? 'saran' : ''),

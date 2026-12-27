@@ -1,4 +1,4 @@
-// Dipakai bersama oleh background.js dan app.js
+// Dipakai app.js. validasi() dan perluCek() harus sama dengan aturan di web/src (server yang menentukan)
 const DEFAULT_SETTINGS = {
   ingatMenit: 30,     // seberapa sering jadwal diperiksa
   ulangMenit: 1440,   // kendaraan dicek ulang bila hasil terakhir lebih tua dari ini

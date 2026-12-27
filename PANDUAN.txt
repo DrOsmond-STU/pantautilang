@@ -1,27 +1,28 @@
 PANTAU TILANG KENDARAAN
 
-MEMASANG (Chrome atau Edge di komputer)
-1. Ekstrak berkas zip ke folder tetap, misalnya Documents. Jangan hapus folder ini setelah dipasang.
+MASUK
+Buka https://tilang.semestateknologiutama.com. Akun dibuatkan oleh admin lewat menu Pengguna.
+
+MEMASANG EKSTENSI (Chrome atau Edge di komputer)
+1. Di aplikasi web, klik "Pasang ekstensi", lalu unduh. Ekstrak ke folder tetap dan jangan hapus folder itu.
 2. Buka chrome://extensions (di Edge: edge://extensions).
 3. Aktifkan "Mode pengembang" / "Developer mode".
 4. Klik "Muat yang belum dibuka" / "Load unpacked", pilih folder pantau-tilang.
-5. Aplikasi terbuka sendiri. Setelah itu buka lewat ikonnya di toolbar.
+5. Muat ulang halaman aplikasi web.
 
 MENGISI DATABASE
 - Impor Excel (.xls, .xlsx, .csv) atau Tambah kendaraan.
 - Kolom wajib: Nomor Polisi, Nomor Rangka, Nomor Mesin (lengkap atau 5 karakter terakhir).
 - Nomor polisi yang sudah ada akan diperbarui, tidak digandakan.
 
-JADWAL
-- Tombol Jadwal: atur pengingat setiap berapa menit, dan berapa lama hasil dianggap masih baru.
-- Notifikasi muncul selama Chrome terbuka.
+DARI VERSI 1.0
+Database versi 1.0 tersimpan di browser. Klik Ekspor Excel di versi lama SEBELUM memasang ekstensi baru, lalu impor di aplikasi web.
+Status dan riwayat lama tidak ikut pindah.
 
 MENGECEK
 1. Klik notifikasi atau "Mulai cek".
 2. Form di etle-pmj.id terisi otomatis. Centang verifikasi, tekan "Cek Data".
 3. Baca hasilnya, lalu pilih status di panel kanan bawah. Aplikasi lanjut ke kendaraan berikutnya.
 
-CADANGAN
-Data tersimpan di browser ini saja. Menghapus ekstensi menghapus datanya. Gunakan Ekspor Excel secara berkala.
-
+Data kendaraan terlihat oleh semua pengguna yang punya akun.
 Aplikasi ini bukan milik kepolisian. Hasil resmi ada di https://etle-pmj.id

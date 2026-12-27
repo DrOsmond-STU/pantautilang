@@ -1,0 +1,128 @@
+<?php
+// Fungsi inti: koneksi, sesi masuk, validasi. Tidak bisa dibuka langsung dari web.
+declare(strict_types=1);
+
+const STATUS_HASIL = ['aman', 'tilang', 'beda'];
+const SETELAN_AWAL = ['ingatMenit' => 30, 'ulangMenit' => 1440, 'notifikasi' => true];
+const UMUR_SESI = 30 * 86400;
+
+class Galat extends Exception {}
+
+function konfig(): array {
+    static $k = null;
+    // Berkas sandi sengaja di luar folder repo dan di luar folder web
+    return $k ??= require (getenv('TILANG_CONFIG') ?: dirname(__DIR__, 3) . '/tilang-config.php');
+}
+
+function db(): PDO {
+    static $p = null;
+    if (!$p) {
+        $k = konfig();
+        $p = new PDO($k['dsn'], $k['user'], $k['pass'], [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ]);
+    }
+    return $p;
+}
+
+function q(string $sql, array $isi = []): PDOStatement {
+    $s = db()->prepare($sql);
+    $s->execute($isi);
+    return $s;
+}
+
+function skema(): void {
+    foreach ([
+        "CREATE TABLE IF NOT EXISTS pengguna (
+            id INT AUTO_INCREMENT PRIMARY KEY, akun VARCHAR(60) NOT NULL UNIQUE, nama VARCHAR(100) NOT NULL,
+            sandi VARCHAR(255) NOT NULL, peran VARCHAR(10) NOT NULL, aktif TINYINT NOT NULL DEFAULT 1, dibuat BIGINT NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS sesi (
+            token CHAR(64) PRIMARY KEY, pengguna_id INT NOT NULL, sampai BIGINT NOT NULL, INDEX (pengguna_id))",
+        "CREATE TABLE IF NOT EXISTS gagal_masuk (
+            id INT AUTO_INCREMENT PRIMARY KEY, ip VARCHAR(45) NOT NULL, akun VARCHAR(60) NOT NULL, at BIGINT NOT NULL, INDEX (ip, at))",
+        "CREATE TABLE IF NOT EXISTS kendaraan (
+            id CHAR(32) PRIMARY KEY, plat VARCHAR(12) NOT NULL UNIQUE, rangka VARCHAR(60) NOT NULL, mesin VARCHAR(60) NOT NULL,
+            kendaraan VARCHAR(200) NOT NULL, pemilik VARCHAR(200) NOT NULL, catatan VARCHAR(200) NOT NULL,
+            aktif TINYINT NOT NULL DEFAULT 1, status VARCHAR(10) NOT NULL DEFAULT 'belum', lastCheck BIGINT NULL,
+            info TEXT NOT NULL, dibuat BIGINT NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS riwayat (
+            id INT AUTO_INCREMENT PRIMARY KEY, vid CHAR(32) NOT NULL, plat VARCHAR(12) NOT NULL, at BIGINT NOT NULL,
+            status VARCHAR(10) NOT NULL, info TEXT NOT NULL, oleh VARCHAR(100) NOT NULL, INDEX (vid, at))",
+        "CREATE TABLE IF NOT EXISTS setelan (kunci VARCHAR(30) PRIMARY KEY, nilai VARCHAR(100) NOT NULL)",
+    ] as $sql) db()->exec($sql . ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+}
+
+function mdetik(): int { return (int) floor(microtime(true) * 1000); }
+
+function https(): bool {
+    return ($_SERVER['HTTPS'] ?? 'off') !== 'off' && ($_SERVER['HTTPS'] ?? '') !== ''
+        || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+}
+
+// Sesi masuk disimpan di database (hanya hash token) supaya tidak hilang oleh pembersihan sesi PHP di hosting
+function namaCookie(): string { return https() ? '__Host-pantau' : 'pantau'; }
+
+function setCookieSesi(string $token, int $sampai): void {
+    setcookie(namaCookie(), $token, ['expires' => $sampai, 'path' => '/', 'secure' => https(), 'httponly' => true, 'samesite' => 'Lax']);
+}
+
+function mulaiSesi(int $id): void {
+    $token = bin2hex(random_bytes(32));
+    $sampai = time() + UMUR_SESI;
+    q('DELETE FROM sesi WHERE sampai < ?', [time()]);
+    q('INSERT INTO sesi (token, pengguna_id, sampai) VALUES (?, ?, ?)', [hash('sha256', $token), $id, $sampai]);
+    setCookieSesi($token, $sampai);
+}
+
+function hashSesi(): string { return hash('sha256', (string) ($_COOKIE[namaCookie()] ?? '')); }
+
+function saya(): ?array {
+    if (empty($_COOKIE[namaCookie()])) return null;
+    return q('SELECT p.id, p.akun, p.nama, p.peran FROM sesi s JOIN pengguna p ON p.id = s.pengguna_id
+              WHERE s.token = ? AND s.sampai > ? AND p.aktif = 1', [hashSesi(), time()])->fetch() ?: null;
+}
+
+// Validasi kendaraan. Aturannya harus sama dengan public/common.js
+function teks(mixed $s, int $maks = 200): string {
+    return is_scalar($s) ? mb_substr(trim(mb_scrub((string) $s)), 0, $maks) : '';
+}
+
+function bersih(mixed $s): string {
+    return preg_replace('/[^A-Z0-9]/', '', strtoupper(is_scalar($s) ? (string) $s : ''));
+}
+
+function validasi(array $v): array {
+    if (!preg_match('/^([A-Z]{1,2})(\d{1,4})([A-Z]{0,3})$/D', bersih($v['plat'] ?? ''), $m)) {
+        throw new Galat('Nomor polisi "' . teks($v['plat'] ?? '', 30) . '" tidak dikenali. Contoh: B 1234 ABC');
+    }
+    $d = ['plat' => trim("$m[1] $m[2] $m[3]")];
+    foreach (['rangka', 'mesin'] as $k) {
+        $d[$k] = bersih($v[$k] ?? '');
+        if (strlen($d[$k]) < 5) throw new Galat("Nomor $k minimal 5 karakter terakhir. Bila diawali angka 0, format sel Excel sebagai Teks.");
+        if (strlen($d[$k]) > 60) throw new Galat("Nomor $k terlalu panjang.");
+    }
+    foreach (['kendaraan', 'pemilik', 'catatan'] as $k) $d[$k] = teks($v[$k] ?? '');
+    return $d;
+}
+
+function setelan(): array {
+    $s = SETELAN_AWAL;
+    foreach (q('SELECT kunci, nilai FROM setelan') as $r) if (isset($s[$r['kunci']])) $s[$r['kunci']] = (int) $r['nilai'];
+    $s['notifikasi'] = (bool) $s['notifikasi'];
+    return $s;
+}
+
+function periksaSandi(mixed $s): string {
+    $s = is_string($s) ? $s : '';
+    if (mb_strlen($s) < 10) throw new Galat('Kata sandi minimal 10 karakter.');
+    if (strlen($s) > 72) throw new Galat('Kata sandi maksimal 72 karakter.');
+    return password_hash($s, PASSWORD_BCRYPT);
+}
+
+function periksaAkun(mixed $s): string {
+    $s = strtolower(teks($s, 61));
+    if (!preg_match('/^[a-z0-9._@+-]{3,60}$/D', $s)) throw new Galat('Nama akun 3-60 karakter: huruf, angka, titik, strip, atau alamat email.');
+    return $s;
+}
