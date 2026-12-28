@@ -42,7 +42,7 @@ Ciri khasnya adalah pelat nomor: putih, huruf tebal, garis tepi gelap. Dipakai u
 
 ### 0. Ringkasan (`gambar/9-ringkasan.png`)
 
-Tab pertama yang terbuka setelah masuk, untuk pimpinan yang perlu tahu kondisi tanpa membaca tabel. Tab tidak tampil bila belum ada kendaraan.
+Tab pertama yang terbuka setelah masuk, untuk pimpinan yang perlu tahu kondisi tanpa membaca tabel. Bila belum ada kendaraan, isinya diganti ajakan Impor Excel.
 
 - **Ringkasan eksekutif:** satu kalimat kesimpulan, lalu Kondisi, Kelengkapan, 30 hari terakhir, dan Tindak lanjut. Bila pengecekan belum lengkap, kesimpulan mengatakannya dan tidak menyebut "aman".
 - **Angka utama:** dipantau, ada tilang, perlu dicek, hasil terkini.

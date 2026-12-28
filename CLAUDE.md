@@ -27,6 +27,7 @@ Form "Cek Data" dilindungi Cloudflare Turnstile ("Verifikasi bahwa Anda adalah m
 | `ekstensi/background.js` | Alarm, notifikasi, badge, sesi cek. Mengambil antrean dan mengirim hasil ke server |
 | `ekstensi/jembatan.js` | Penghubung halaman aplikasi web dengan ekstensi |
 | `ekstensi/content.js` | Pengisi form dan panel di etle-pmj.id |
+| `tests/versi.py` | Memperbarui `?v=` berkas js dan css di HTML |
 | `tests/` | `test_api.py` (server), `test_e2e.py` (web, ekstensi, dan tiruan ETLE), `alat.py` |
 
 PHP 8.1+ dan MySQL/MariaDB. Tanpa framework dan tanpa proses build. Pertahankan kecuali diminta lain.
@@ -83,6 +84,7 @@ Waktu dalam milidetik. Status: `belum`, `aman`, `tilang`, `beda` (data tidak coc
 - Tampilkan data dengan `textContent`, bukan `innerHTML`.
 - Kolom form dicari lewat teks label, karena ada dua kolom "Nomor polisi" di halaman. Ambil yang satu form dengan nomor rangka.
 - Pindah ke `https://etle-pmj.id/` tanpa `#hash` dan jangan pakai `reload()`, supaya form tidak terkirim ulang.
+- Setelah mengubah `.js` atau `.css` di `web/public`, jalankan `python tests/versi.py`. Hosting memaksa browser menyimpan berkas statis 30 hari, jadi pembaruan hanya terambil bila `?v=` di HTML berubah. `test_api.py` gagal bila versinya basi.
 - Sandi database tidak boleh masuk git.
 
 ## Belum terverifikasi

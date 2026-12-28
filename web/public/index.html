@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pantau Tilang Kendaraan</title>
 <link rel="icon" href="icons/32.png">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=8e287dd5e5">
 </head>
 <body>
 <header>
@@ -39,6 +39,12 @@
   </div>
 
   <div id="hlmRingkasan" hidden>
+  <section class="panel kosong" id="ringkasKosong">
+    <h2>Ringkasan eksekutif</h2>
+    <p>Belum ada data untuk diringkas. Isi data kendaraan dulu, lalu lakukan pengecekan.</p>
+    <button class="utama" id="btnImporRingkas">Impor Excel</button>
+  </section>
+  <div id="ringkasIsi">
     <section class="panel eksekutif">
       <div class="atas"><h2>Ringkasan eksekutif</h2><button id="btnCetak" class="layar">Cetak atau simpan PDF</button></div>
       <p class="besar" id="judulRingkas"></p>
@@ -71,6 +77,8 @@
       </table></div>
       <button id="semuaTilang" class="layar"></button>
     </section>
+  </div>
+
   </div>
 
   <div id="hlmKendaraan">
@@ -180,9 +188,9 @@
 
 <div id="tip" role="tooltip" hidden></div>
 <div id="pesan" role="status"></div>
-<script src="lib/xlsx.full.min.js"></script>
-<script src="common.js"></script>
-<script src="app.js"></script>
-<script src="ringkasan.js"></script>
+<script src="lib/xlsx.full.min.js?v=cc015130aa"></script>
+<script src="common.js?v=502fd5cd75"></script>
+<script src="app.js?v=b915790d0e"></script>
+<script src="ringkasan.js?v=062baa3402"></script>
 </body>
 </html>

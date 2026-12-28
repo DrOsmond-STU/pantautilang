@@ -74,6 +74,7 @@ with Server() as server, sync_playwright() as p:
     for k, v in dict(nama='Admin Uji', akun='admin', sandi='rahasia-1234').items(): a.fill(f'[name={k}]', v)
     a.click('button.utama')
     a.wait_for_selector('text=Belum ada kendaraan')
+    assert a.is_visible('#ringkasKosong') and not a.is_visible('#ringkasIsi')
     assert not a.is_visible('#pasang'), 'ekstensi tidak terdeteksi'
 
     fungsi = re.search(r'function saran\(teks\) \{.*?\n  \}', isi.read_text(encoding='utf-8'), re.S)[0]

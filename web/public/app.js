@@ -102,9 +102,7 @@ function gambar() {
     return b;
   }));
 
-  // Tanpa kendaraan belum ada yang bisa diringkas; tampilkan ajakan mengisi data
-  const ringkasan = !!semua.length && location.hash !== '#kendaraan';
-  $('#tab').hidden = !semua.length;
+  const ringkasan = location.hash !== '#kendaraan';
   $('#hlmRingkasan').hidden = !ringkasan; $('#hlmKendaraan').hidden = ringkasan;
   $('#tabRingkasan').setAttribute('aria-pressed', ringkasan);
   $('#tabKendaraan').setAttribute('aria-pressed', !ringkasan);

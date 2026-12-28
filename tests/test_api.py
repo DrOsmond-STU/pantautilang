@@ -1,6 +1,9 @@
 """Uji server: masuk, izin, dan aturan bisnis. Pakai: python tests/test_api.py"""
 import io, time, urllib.request, zipfile
 from alat import TOKEN, Klien, Server, cocok
+from versi import basi
+
+cocok(basi(), [])  # bila gagal: jalankan python tests/versi.py
 
 V = dict(plat='b1234abc', rangka='MHKA1BA1JKK012345', mesin='1NRF-0123-45', kendaraan='Avanza', pemilik='Andi', catatan='')
 

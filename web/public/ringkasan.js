@@ -90,6 +90,9 @@ function grafikBulan(bulan) {
 }
 
 function gambarRingkasan() {
+  const kosong = !state.vehicles.length;
+  $('#ringkasKosong').hidden = !kosong; $('#ringkasIsi').hidden = kosong;
+  if (kosong) return;
   const h = hitungRingkasan(state.vehicles, state.settings, state.ringkasan), k = kalimatRingkasan(h);
   $('#judulRingkas').textContent = k.judul;
   $('#tanggalRingkas').textContent = `Per ${waktu(Date.now())}, disusun otomatis dari hasil yang dicatat pengguna.`;
@@ -123,4 +126,5 @@ function bukaTab(nama) {
 $('#tabRingkasan').onclick = () => bukaTab('ringkasan');
 $('#tabKendaraan').onclick = () => bukaTab('kendaraan');
 $('#semuaTilang').onclick = () => { state.saring = 'tilang'; bukaTab('kendaraan'); };
+$('#btnImporRingkas').onclick = bukaImpor;
 $('#btnCetak').onclick = () => print();
