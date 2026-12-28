@@ -17,7 +17,7 @@ Form "Cek Data" dilindungi Cloudflare Turnstile ("Verifikasi bahwa Anda adalah m
 
 | Berkas | Isi |
 |---|---|
-| `web/public/` | Folder web: `index.html`, `app.css`, `app.js` (dashboard), `masuk.html`, `masuk.js`, `common.js` |
+| `web/public/` | Folder web: `index.html`, `app.css`, `app.js` (tab Kendaraan dan dialog), `ringkasan.js` (tab Ringkasan), `masuk.html`, `masuk.js`, `common.js` |
 | `web/public/api.php` | Satu pintu untuk semua data. Pesan JSON `{ t: 'nama_aksi', ... }` |
 | `web/public/ekstensi.php` | Membuat zip ekstensi dari folder `ekstensi/`, hanya untuk yang sudah masuk |
 | `web/src/inti.php` | Koneksi, skema tabel, sesi masuk, `validasi()` |
@@ -58,6 +58,8 @@ Waktu dalam milidetik. Status: `belum`, `aman`, `tilang`, `beda` (data tidak coc
 - `rangka` dan `mesin` disimpan tanpa spasi atau tanda baca, minimal 5 karakter. Hanya 5 karakter terakhir yang dikirim ke form.
 - Kendaraan perlu dicek bila `aktif`, bukan `beda`, dan belum pernah dicek atau hasilnya lebih tua dari `ulangMenit`.
 - Mengubah plat, rangka, atau mesin mengembalikan status ke `belum`.
+- Ringkasan: "tercatat sejak" adalah awal rentetan hasil `tilang` terakhir di riwayat; hasil `beda` di tengah tidak memutusnya. "Hasil terkini" adalah kendaraan aktif berstatus `aman` atau `tilang` yang belum jatuh tempo. Batas bulan memakai WIB. Hitungan riwayat ada di `ringkasan()` (`aksi.php`).
+- Kalimat ringkasan eksekutif disusun dari angka yang tercatat. Jangan menambahkan dugaan, misalnya nilai denda.
 - Impor memperbarui plat yang sudah ada. Sel keterangan yang kosong tidak menghapus isi lama.
 - Nol di depan pada sel Excel atau CSV harus dipertahankan (`teksSel()` dan `raw: true`).
 - `ingatMenit` mengatur seberapa sering jadwal diperiksa. `ulangMenit` mengatur umur hasil. Keduanya berbeda.

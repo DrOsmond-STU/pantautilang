@@ -33,6 +33,47 @@
     <button class="utama" id="btnMulai">Mulai cek</button>
   </section>
 
+  <div class="tab" role="group" aria-label="Tampilan" id="tab">
+    <button id="tabRingkasan">Ringkasan</button>
+    <button id="tabKendaraan">Kendaraan</button>
+  </div>
+
+  <div id="hlmRingkasan" hidden>
+    <section class="panel eksekutif">
+      <div class="atas"><h2>Ringkasan eksekutif</h2><button id="btnCetak" class="layar">Cetak atau simpan PDF</button></div>
+      <p class="besar" id="judulRingkas"></p>
+      <dl id="isiRingkas"></dl>
+      <p class="redup" id="tanggalRingkas"></p>
+    </section>
+    <div class="angka" id="angka"></div>
+    <div class="grafik">
+      <section class="panel">
+        <h2>Status kendaraan</h2>
+        <p class="redup">Jumlah kendaraan menurut hasil terakhir</p>
+        <div id="grafikStatus"></div>
+      </section>
+      <section class="panel">
+        <h2>Pengecekan 6 bulan terakhir</h2>
+        <p class="redup">Kendaraan yang dicek tiap bulan, dihitung sekali per bulan</p>
+        <p class="legenda"><span class="lain">Tanpa catatan tilang</span><span class="tilang">Ada tilang</span></p>
+        <div id="grafikBulan"></div>
+        <details class="layar"><summary>Lihat sebagai tabel</summary>
+          <table><thead><tr><th>Bulan</th><th>Dicek</th><th>Ada tilang</th></tr></thead><tbody id="tabelBulan"></tbody></table>
+        </details>
+      </section>
+    </div>
+    <section class="panel">
+      <h2>Kendaraan dengan tilang</h2>
+      <p class="redup" id="ketTilang"></p>
+      <div class="tabel" id="tabelTilang"><table>
+        <thead><tr><th>Nomor polisi</th><th>Kendaraan</th><th>Tercatat sejak</th><th>Terakhir dicek</th><th class="layar"><span class="sr">Tindakan</span></th></tr></thead>
+        <tbody id="daftarTilang"></tbody>
+      </table></div>
+      <button id="semuaTilang" class="layar"></button>
+    </section>
+  </div>
+
+  <div id="hlmKendaraan">
   <div class="alat">
     <div class="saring" id="saring" role="group" aria-label="Saring status"></div>
     <input type="search" id="cari" placeholder="Cari plat, pemilik, kendaraan" aria-label="Cari">
@@ -54,6 +95,7 @@
       <tbody id="isi"></tbody>
     </table>
     <div id="kosong" class="kosong" hidden></div>
+  </div>
   </div>
   <p class="redup kaki">Data tersimpan di server dan terlihat oleh semua pengguna yang punya akun. Aplikasi ini bukan milik kepolisian; hasil resmi ada di etle-pmj.id.</p>
 </main>
@@ -136,9 +178,11 @@
   <menu><button type="button" data-tutup>Tutup</button><button class="utama">Tambah pengguna</button></menu>
 </form></dialog>
 
+<div id="tip" role="tooltip" hidden></div>
 <div id="pesan" role="status"></div>
 <script src="lib/xlsx.full.min.js"></script>
 <script src="common.js"></script>
 <script src="app.js"></script>
+<script src="ringkasan.js"></script>
 </body>
 </html>

@@ -66,3 +66,34 @@ h3{font-size:15px;margin:20px 0 12px}dialog ol{margin:0;padding-left:20px}dialog
 .masuk form{background:var(--kertas);border-radius:12px;padding:24px;margin-bottom:16px}
 .masuk label{display:block;margin-bottom:12px;font-size:14px;font-weight:600}.masuk label[hidden]{display:none}
 .masuk label input{margin-top:4px;font-weight:400;font-size:15px}.masuk form p{margin-bottom:12px}
+.tab{display:flex;gap:4px;margin:24px 0 12px;border-bottom:1px solid var(--garis)}.tab[hidden]{display:none}
+.tab button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 14px;color:var(--redup)}
+.tab button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
+#hlmKendaraan .alat{margin-top:12px}
+.panel{background:var(--kertas);border-radius:12px;padding:24px;margin-bottom:12px;min-width:0}.panel h2{margin-bottom:4px}
+.atas{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.eksekutif dl{display:grid;grid-template-columns:150px 1fr;gap:8px 16px;margin:16px 0}.eksekutif dt{font-weight:600}.eksekutif dd{margin:0;max-width:75ch}
+.angka{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.kartu{background:var(--kertas);border-radius:12px;padding:16px 20px}.kartu .nama{font-size:14px;font-weight:600}
+.grafik{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#grafikStatus{margin-top:16px}
+.batang{display:grid;grid-template-columns:130px 1fr 44px;gap:12px;align-items:center;width:100%;border:0;padding:10px 8px;text-align:left;font-size:14px}.batang:hover{background:var(--dasar)}
+.jalur{display:block}.jalur .isi{display:block;height:20px;border-radius:0 4px 4px 0;background:var(--redup)}
+.isi.tilang{background:var(--merah)}.isi.aman{background:var(--hijau)}.isi.beda{background:var(--kuning)}
+.nilai{font-variant-numeric:tabular-nums;font-weight:600}.batang .nilai{text-align:right}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin-top:12px}
+.legenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:#84948e}.legenda .tilang::before{background:var(--merah)}
+#grafikBulan{display:grid;grid-template-columns:repeat(6,1fr);margin:12px 0}
+.kolom{display:flex;flex-direction:column;align-items:center;font-size:13px;border-radius:8px;padding:4px 0}.kolom:hover{background:var(--dasar)}
+.tiang{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;width:100%;height:130px;padding:0 calc(50% - 12px);border-bottom:1px solid var(--garis)}
+.tiang span{display:block;background:#84948e;min-height:2px;flex-shrink:1}.tiang .tilang{background:var(--merah)}.tiang span:first-child{border-radius:4px 4px 0 0}
+.kolom .nama{color:var(--redup);margin-top:4px}
+summary{cursor:pointer;font-size:14px}
+#tabelTilang{margin-top:12px}#tabelTilang[hidden]{display:none}#tabelTilang td:first-child,#tabelTilang th:first-child{padding-left:0}#semuaTilang{margin-top:12px}
+#tip{position:fixed;z-index:5;background:var(--ink);color:#fff;border-radius:6px;padding:6px 10px;font-size:13px;max-width:calc(100vw - 16px);pointer-events:none}#tip[hidden]{display:none}
+@media(max-width:860px){.angka{grid-template-columns:1fr 1fr}.grafik{grid-template-columns:1fr}}
+@media(max-width:640px){.panel{padding:16px}.eksekutif dl{grid-template-columns:1fr;gap:2px}.eksekutif dd{margin-bottom:10px}.batang{grid-template-columns:110px 1fr 36px}}
+@page{margin:14mm}
+@media print{body{background:#fff;font-size:12px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+nav,.pasang,.jadwal,.tab,.layar,#pesan,#tip{display:none!important}header,main{padding:0;max-width:none}header{margin-bottom:8px}
+.panel,.kartu{border:1px solid var(--garis);break-inside:avoid;padding:12px 16px}.angka{grid-template-columns:repeat(4,1fr)}.grafik{grid-template-columns:1fr 1fr}#hlmRingkasan>.panel:last-child{break-inside:auto}tr{break-inside:avoid}.besar{font-size:20px}.batang{grid-template-columns:105px 1fr 30px;padding:6px 0;font-size:12px}.kaki{margin:12px 0 0}}

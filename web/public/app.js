@@ -60,6 +60,7 @@ async function muat() {
   state.saya = d.saya;
   state.vehicles = d.vehicles.sort((a, b) => a.plat.localeCompare(b.plat, 'id', { numeric: true }));
   state.settings = d.settings;
+  state.ringkasan = d.ringkasan;
   const ada = new Set(state.vehicles.map((v) => v.id));
   state.pilih.forEach((id) => ada.has(id) || state.pilih.delete(id));
   gambar();
@@ -72,7 +73,8 @@ const SARING = {
   tempo: ['Perlu dicek', (v) => perluCek(v, state.settings)],
   tilang: ['Ada tilang', (v) => v.status === 'tilang'],
   aman: ['Tidak ada tilang', (v) => v.status === 'aman'],
-  beda: ['Data tidak cocok', (v) => v.status === 'beda']
+  beda: ['Data tidak cocok', (v) => v.status === 'beda'],
+  belum: ['Belum dicek', (v) => v.status === 'belum']
 };
 
 function tampil() {
@@ -99,6 +101,14 @@ function gambar() {
     b.setAttribute('aria-pressed', state.saring === k);
     return b;
   }));
+
+  // Tanpa kendaraan belum ada yang bisa diringkas; tampilkan ajakan mengisi data
+  const ringkasan = !!semua.length && location.hash !== '#kendaraan';
+  $('#tab').hidden = !semua.length;
+  $('#hlmRingkasan').hidden = !ringkasan; $('#hlmKendaraan').hidden = ringkasan;
+  $('#tabRingkasan').setAttribute('aria-pressed', ringkasan);
+  $('#tabKendaraan').setAttribute('aria-pressed', !ringkasan);
+  if (ringkasan) gambarRingkasan();
 
   const list = tampil();
   $('#isi').replaceChildren(...list.map(baris));
@@ -338,5 +348,6 @@ $('#dlgPengguna form').onsubmit = async (e) => {
 document.querySelectorAll('[data-tutup]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
 
 window.addEventListener('focus', muat);
+window.addEventListener('hashchange', gambar);
 setInterval(muat, 60000);
 muat();

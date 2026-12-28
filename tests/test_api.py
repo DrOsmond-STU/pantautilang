@@ -43,6 +43,16 @@ with Server() as s:
     cocok([(i['status'], i['info'], i['oleh']) for i in h], [('tilang', 'Pasal 287 <b>', 'Admin Uji')])
     s.sql('UPDATE kendaraan SET lastCheck = lastCheck - 90000000')
     cocok([i['plat'] for i in a('antrean')['queue']], ['B 1234 ABC'])  # "beda" tidak ikut
+    # Ringkasan: "beda" di tengah tidak memutus rentetan tilang; hanya status yang berubah yang dihitung
+    r = a('data')['ringkasan']
+    cocok((r['baru'], r['selesai'], list(r['sejak'])), (1, 0, [x['id']]))
+    cocok((len(r['bulan']), r['bulan'][-1]['dicek'], r['bulan'][-1]['tilang']), (6, 2, 1))
+    awal = r['sejak'][x['id']] - 40 * 86400000
+    s.sql(f"INSERT INTO riwayat (vid, plat, at, status, info, oleh) VALUES ('{x['id']}','B',{awal - 1},'aman','','U'),('{x['id']}','B',{awal},'tilang','','U'),"
+          f"('{x['id']}','B',{awal + 1},'beda','','U'),('{z['id']}','B',{awal},'tilang','','U'),('{z['id']}','B',{r['sejak'][x['id']]},'aman','','U')")
+    r = a('data')['ringkasan']
+    cocok((r['baru'], r['selesai'], r['sejak'][x['id']]), (0, 1, awal))
+
     a('aktif', id=x['id'], aktif=False); cocok(a('tempo')['n'], 0); a('aktif', id=x['id'], aktif=True)
     # Keterangan saja tidak mengubah status; nomor mesin mengembalikan ke "belum"
     a('simpan', v={**d['B 1234 ABC'], 'catatan': 'baru'})

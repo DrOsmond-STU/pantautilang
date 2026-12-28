@@ -90,6 +90,8 @@ with Server() as server, sync_playwright() as p:
         
         with a.expect_response(lambda r: '"t":"data"' in (r.request.post_data or '')): a.click('#btnSimpanImpor')
         a.wait_for_timeout(300)
+    assert a.is_visible('#hlmRingkasan') and 'belum lengkap' in a.inner_text('#judulRingkas')
+    a.click('#tabKendaraan')
     a.wait_for_selector('#isi >> text=…00077 / …00088')  # nol di depan tidak hilang
 
     a.click('#btnTambah'); foto(a, '2-form.png')
@@ -122,6 +124,15 @@ with Server() as server, sync_playwright() as p:
     a.bring_to_front(); a.wait_for_timeout(400); foto(a, '1-dashboard.png')
     cocok(a.inner_text('#ringkas'), 'Tidak ada yang perlu dicek sekarang')
 
+    a.click('#tabRingkasan')
+    cocok(a.inner_text('#judulRingkas'), '1 dari 4 kendaraan tercatat ada tilang')
+    cocok(a.locator('#angka .besar').all_inner_texts(), ['4', '1', '0', '75%'])
+    cocok(a.locator('#grafikStatus .nilai').all_inner_texts(), ['1', '2', '1', '0'])
+    cocok(a.locator('#grafikBulan .nilai').all_inner_texts()[-1], '4')
+    a.hover('#grafikBulan .kolom:last-child'); assert '4 kendaraan dicek, 1 ada tilang' in a.inner_text('#tip')
+    a.click('#grafikStatus .batang:first-child'); cocok(a.locator('#isi tr').count(), 1)
+    a.click('#saring button:first-child'); cocok(a.locator('#isi tr').count(), 4)
+
     z = c.new_page(); z.goto('https://etle-pmj.id/'); z.wait_for_timeout(400)
     cocok(z.input_value('#p'), '')  # tanpa sesi, halaman tidak disentuh
 
@@ -134,6 +145,18 @@ with Server() as server, sync_playwright() as p:
     cocok(a.inner_text('#ringkas'), '3 dari 4 kendaraan perlu dicek')  # "data tidak cocok" tidak ikut
     cocok(sw.evaluate('chrome.action.getBadgeText({})'), '3')
 
+    # Ringkasan dengan riwayat beberapa bulan, layar lebar, sempit, dan cetak
+    if GAMBAR:
+        server.sql("INSERT INTO kendaraan (id,plat,rangka,mesin,kendaraan,pemilik,catatan,status,lastCheck,info,dibuat) SELECT MD5(seq),CONCAT('B ',2000+seq,' KTR'),'AAAAA','BBBBB','Contoh unit',CONCAT('Pemegang ',seq),'',IF(seq%7=0,'tilang',IF(seq%11=0,'belum','aman')),IF(seq%11=0 AND seq%7,NULL,UNIX_TIMESTAMP()*1000-seq*1800000),'',0 FROM seq_1_to_36")
+        server.sql("INSERT INTO riwayat (vid,plat,at,status,info,oleh) SELECT MD5(k.seq),'B',UNIX_TIMESTAMP()*1000-b.seq*2592000000,IF((k.seq+b.seq)%7=0 OR (k.seq%7=0 AND b.seq<k.seq/7),'tilang','aman'),'','Uji' FROM seq_1_to_36 k JOIN seq_0_to_5 b WHERE k.seq > b.seq*5")
+        a.reload(); a.click('#tabRingkasan'); a.wait_for_timeout(500)
+        a.screenshot(path=str(ROOT / 'docs/gambar/9-ringkasan.png'), full_page=True)
+        a.set_viewport_size({'width': 390, 'height': 800}); a.screenshot(path=str(TMP.parent / 'sempit.png'), full_page=True)
+        cocok(a.evaluate('document.documentElement.scrollWidth'), 390)
+        a.set_viewport_size({'width': 1280, 'height': 720})
+        a.emulate_media(media='print'); a.pdf(path=str(TMP.parent / 'cetak.pdf'), format='A4'); a.emulate_media(media='screen')
+        a.click('#tabKendaraan')
+
     # Pengguna, lalu keluar
     a.click('#btnPengguna')
     for k, v in dict(nama='Citra', akun='citra', sandi='sandi-citra-1').items(): a.fill(f'#dlgPengguna [name={k}]', v)
@@ -142,7 +165,7 @@ with Server() as server, sync_playwright() as p:
     a.click('#btnAkun'); a.click('#btnKeluar'); a.wait_for_url('**/masuk.html'); foto(a, '8-masuk.png')
     cocok(sw.evaluate('chrome.action.getBadgeText({})'), '!')
     a.fill('[name=akun]', 'citra'); a.fill('[name=sandi]', 'sandi-citra-1'); a.click('button.utama')
-    a.wait_for_selector('#isi tr'); assert not a.is_visible('#btnPengguna') and not a.is_visible('#btnSetelan')
+    a.wait_for_selector('#judulRingkas'); assert not a.is_visible('#btnPengguna') and not a.is_visible('#btnSetelan')
     cocok(galat, [])
     c.close()
 shutil.rmtree(TMP, ignore_errors=True)

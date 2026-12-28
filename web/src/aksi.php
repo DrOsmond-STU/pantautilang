@@ -27,6 +27,26 @@ function tulis(array $d, ?array $lama): void {
     }
 }
 
+// Angka dari riwayat untuk tab Ringkasan. "beda" bukan jawaban soal tilang, jadi dilewati saat membandingkan urutan status.
+function ringkasan(): array {
+    $urut = "SELECT vid, at, status, LAG(status) OVER (PARTITION BY vid ORDER BY at, id) AS sebelum FROM riwayat WHERE status <> 'beda'";
+    $sejak = q("SELECT vid, MAX(at) AS at FROM ($urut) r WHERE status = 'tilang' AND (sebelum IS NULL OR sebelum <> 'tilang') GROUP BY vid")
+        ->fetchAll(PDO::FETCH_KEY_PAIR);
+    $ubah = q("SELECT COUNT(DISTINCT CASE WHEN status = 'tilang' AND (sebelum IS NULL OR sebelum <> 'tilang') THEN vid END) AS baru,
+               COUNT(DISTINCT CASE WHEN status = 'aman' AND sebelum = 'tilang' THEN vid END) AS selesai
+               FROM ($urut) r WHERE at >= ?", [mdetik() - 30 * 86400000])->fetch();
+    // Batas bulan memakai WIB, tidak bergantung zona waktu server
+    $kini = new DateTimeImmutable('first day of this month 00:00', new DateTimeZone('Asia/Jakarta'));
+    $bulan = [];
+    for ($i = 5; $i >= 0; $i--) {
+        $awal = $kini->modify("-$i months");
+        $n = q("SELECT COUNT(DISTINCT vid) AS dicek, COUNT(DISTINCT CASE WHEN status = 'tilang' THEN vid END) AS tilang FROM riwayat WHERE at >= ? AND at < ?",
+            [$awal->getTimestamp() * 1000, $awal->modify('+1 month')->getTimestamp() * 1000])->fetch();
+        $bulan[] = ['bulan' => $awal->format('Y-m'), 'dicek' => (int) $n['dicek'], 'tilang' => (int) $n['tilang']];
+    }
+    return ['sejak' => (object) array_map('intval', $sejak), 'baru' => (int) $ubah['baru'], 'selesai' => (int) $ubah['selesai'], 'bulan' => $bulan];
+}
+
 function daftarId(array $m, int $maks = 5000): array {
     return array_slice(array_values(array_filter((array) ($m['ids'] ?? []), 'is_string')), 0, $maks);
 }
@@ -95,7 +115,7 @@ $anggota = [
         return ['ok' => true];
     },
     'data' => fn (array $m, array $saya): array => [
-        'saya' => $saya, 'settings' => setelan(),
+        'saya' => $saya, 'settings' => setelan(), 'ringkasan' => ringkasan(),
         'vehicles' => array_map('kendaraanKeluar', q('SELECT * FROM kendaraan')->fetchAll()),
     ],
     'riwayat' => fn (array $m): array => ['history' => array_map(

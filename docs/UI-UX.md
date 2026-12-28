@@ -40,7 +40,18 @@ Ciri khasnya adalah pelat nomor: putih, huruf tebal, garis tepi gelap. Dipakai u
 
 ## Layar
 
-### 1. Dashboard (`gambar/1-dashboard.png`)
+### 0. Ringkasan (`gambar/9-ringkasan.png`)
+
+Tab pertama yang terbuka setelah masuk, untuk pimpinan yang perlu tahu kondisi tanpa membaca tabel. Tab tidak tampil bila belum ada kendaraan.
+
+- **Ringkasan eksekutif:** satu kalimat kesimpulan, lalu Kondisi, Kelengkapan, 30 hari terakhir, dan Tindak lanjut. Bila pengecekan belum lengkap, kesimpulan mengatakannya dan tidak menyebut "aman".
+- **Angka utama:** dipantau, ada tilang, perlu dicek, hasil terkini.
+- **Status kendaraan:** batang mendatar; klik untuk membuka tab Kendaraan dengan saringan itu.
+- **Pengecekan 6 bulan terakhir:** batang bertumpuk, dengan legenda, keterangan saat disorot, dan tabel. Abu-abu `#84948e` untuk yang tanpa catatan tilang.
+- **Kendaraan dengan tilang:** 10 catatan terlama.
+- **Cetak:** hanya isi tab, tanpa tombol dan navigasi.
+
+### 1. Kendaraan (`gambar/1-dashboard.png`)
 
 - **Kepala:** Akun, Pengguna dan Jadwal (hanya admin), Impor Excel, Tambah kendaraan.
 - **Ajakan pasang ekstensi:** muncul di atas ringkasan bila ekstensi tidak terdeteksi.
