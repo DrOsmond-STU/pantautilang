@@ -2,6 +2,7 @@ const form = document.querySelector('#form'), galat = document.querySelector('.g
 const token = new URLSearchParams(location.hash.slice(1)).get('buat');
 if (token) {
   document.querySelector('#judul').textContent = 'Buat admin';
+  document.querySelector('#ajakan').hidden = true;
   document.querySelector('#ket').hidden = document.querySelector('#barisNama').hidden = false;
   tombol.textContent = 'Buat admin';
   form.sandi.autocomplete = 'new-password'; form.sandi.minLength = 10;

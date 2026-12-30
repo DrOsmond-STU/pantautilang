@@ -54,6 +54,12 @@ function kalimatRingkasan(h, now = Date.now()) {
   return { judul, isi };
 }
 
+function ikon(nama) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  s.setAttribute('class', 'ikon'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', `#i-${nama}`); s.append(u);
+  return s;
+}
+
 // Keterangan saat grafik disorot, disentuh, atau difokus dengan keyboard
 function keterangan(e, teks) {
   const t = $('#tip');
@@ -72,6 +78,7 @@ function grafikStatus(h) {
   return Object.keys(KONDISI).map((k) => {
     const isi = el('span', `isi ${k}`); isi.style.width = `${(h[k] / maks) * 100}%`;
     const b = tombol('', () => { state.saring = k; bukaTab('kendaraan'); }, 'batang');
+    b.disabled = !bisa('lihat_kendaraan');
     b.append(el('span', 'nama', KONDISI[k]), el('span', 'jalur', isi), el('span', 'nilai', angka(h[k])));
     b.setAttribute('aria-label', `${KONDISI[k]}: ${angka(h[k])} kendaraan, ${persen(h[k], h.total)}%. Lihat daftarnya.`);
     keterangan(b, `${KONDISI[k]}: ${angka(h[k])} kendaraan (${persen(h[k], h.total)}%)`);
@@ -100,7 +107,7 @@ function grafikBulan(bulan) {
 function gambarRingkasan() {
   const h = hitungRingkasan(state.vehicles, state.settings, state.ringkasan), k = kalimatRingkasan(h);
   $('#judulRingkas').textContent = k.judul;
-  $('#btnImporRingkas').hidden = !!h.total;
+  $('#btnImporRingkas').hidden = !!h.total || !bisa('ubah_kendaraan');
   $('#tanggalRingkas').textContent = `Per ${waktu(Date.now())}, disusun otomatis dari hasil yang dicatat pengguna.`;
   $('#isiRingkas').replaceChildren(...k.isi.flatMap(([a, b]) => [el('dt', '', a), el('dd', '', b)]));
   $('#angka').replaceChildren(...[
@@ -108,7 +115,8 @@ function gambarRingkasan() {
     ['Tilang belum selesai', angka(h.terbuka), h.selesai ? `${angka(h.selesai)} sudah diselesaikan` : `${persen(h.terbuka, h.total)}% dari semua kendaraan`, h.terbuka ? 'tilang' : ''],
     ['Perlu dicek', angka(h.tempo), h.belumPantau ? `${angka(h.belumPantau)} belum pernah dicek` : 'hasil lama atau belum ada'],
     ['Hasil terkini', `${persen(h.terkini, h.pantau)}%`, `berumur kurang dari ${lama(state.settings.ulangMenit)}`]
-  ].map(([a, b, c, d]) => el('div', `kartu ${d || ''}`, el('p', 'nama', a), el('p', 'besar', b), el('p', 'redup', c))));
+  ].map(([a, b, c, d], i) => el('div', `kartu ${d || ''}`, el('div', '', el('p', 'nama', a), el('p', 'besar', b), el('p', 'redup', c)), el('span', 'kotak', ikon(['mobil', 'awas', 'jam', 'cek'][i])))));
+  
   $('#grafikStatus').replaceChildren(...grafikStatus(h));
   grafikBulan(state.ringkasan.bulan);
   $('#daftarTilang').replaceChildren(...h.daftar.slice(0, penuh.tilang ? undefined : 10).map((v) => el('tr', '',
@@ -117,7 +125,7 @@ function gambarRingkasan() {
     el('td', '', el('span', `st ${v.kondisi}`, KONDISI[v.kondisi]), v.tindakan ? el('small', '', ketTindakan(v)) : null),
     el('td', '', new Date(v.sejak).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }), el('small', '', Date.now() - v.sejak < HARI ? 'Kurang dari sehari' : `${angka(Math.floor((Date.now() - v.sejak) / HARI))} hari`)),
     el('td', '', waktu(v.lastCheck)),
-    el('td', 'layar', el('div', 'baris', tombol('Tindak lanjut', () => bukaTangani(v)), tombol('Riwayat', () => bukaRiwayat(v)))))));
+    el('td', 'layar', el('div', 'baris', bisa('tangani') ? tombol('Tindak lanjut', () => bukaTangani(v)) : '', bisa('lihat_kendaraan') ? tombol('Riwayat', () => bukaRiwayat(v)) : '')))));
   $('#tabelTilang').hidden = !h.daftar.length;
   $('#ketTilang').textContent = !h.total ? 'Belum ada kendaraan di database.' : !h.daftar.length ? 'Tidak ada tilang yang belum selesai.'
     : h.daftar.length > 10 && !penuh.tilang ? `10 catatan terlama dari ${angka(h.daftar.length)} kendaraan` : 'Diurutkan dari catatan terlama';
@@ -130,12 +138,12 @@ function gambarRingkasan() {
 function gambarPenanganan() {
   const semua = state.penanganan, unit = new Map(state.vehicles.map((v) => [v.id, v]));
   $('#ketPenanganan').textContent = semua.length ? `${angka(semua.length)} catatan, terbaru di atas`
-    : 'Belum ada catatan. Klik "Tindak lanjut" pada kendaraan yang ada tilangnya untuk mencatat tanggal dan PIC.';
+    : !bisa('tangani') ? 'Belum ada catatan.' : 'Belum ada catatan. Klik "Tindak lanjut" pada kendaraan yang ada tilangnya untuk mencatat tanggal dan PIC.';
   $('#tabelPenanganan').hidden = $('#btnEksporPenanganan').hidden = !semua.length;
   $('#semuaPenanganan').hidden = semua.length <= 10 || penuh.penanganan;
   $('#semuaPenanganan').textContent = `Lihat semua ${angka(semua.length)} catatan`;
   $('#daftarPenanganan').replaceChildren(...semua.slice(0, penuh.penanganan ? undefined : 10).map((p) => {
-    const v = unit.get(p.vid), boleh = state.saya.peran === 'admin' || p.oleh_id === state.saya.id;
+    const v = unit.get(p.vid), boleh = bisa('hapus_tangani') || (bisa('tangani') && p.oleh_id === state.saya.id);
     return el('tr', '',
       el('td', '', el('span', 'plat', p.plat)),
       el('td', '', v?.kendaraan || '-', v?.pemilik ? el('small', '', v.pemilik) : null),
@@ -152,13 +160,6 @@ $('#btnEksporPenanganan').onclick = () => {
 };
 
 
-function bukaTab(nama) {
-  history.replaceState(null, '', nama === 'kendaraan' ? '#kendaraan' : location.pathname);
-  $('#tip').hidden = true;
-  gambar();
-}
-$('#tabRingkasan').onclick = () => bukaTab('ringkasan');
-$('#tabKendaraan').onclick = () => bukaTab('kendaraan');
 $('#semuaTilang').onclick = () => { penuh.tilang = true; gambar(); };
 $('#semuaPenanganan').onclick = () => { penuh.penanganan = true; gambar(); };
 $('#btnImporRingkas').onclick = bukaImpor;

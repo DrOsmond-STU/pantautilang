@@ -61,6 +61,36 @@ function cariPengguna(array $m): array {
     return q('SELECT * FROM pengguna WHERE id = ?', [(int) ($m['id'] ?? 0)])->fetch() ?: throw new Galat('Pengguna tidak ditemukan.');
 }
 
+function cariPeran(mixed $kode): array {
+    $p = q('SELECT * FROM peran WHERE kode = ?', [teks($kode, 10)])->fetch() ?: throw new Galat('Peran tidak ditemukan.');
+    $p['izin'] = izinPeran($p['kode'], $p['izin']);
+    return $p;
+}
+
+// Mencegah orang menaikkan haknya sendiri: hanya peran yang haknya tidak melebihi miliknya yang boleh diatur atau diberikan
+function wajibSetara(array $saya, array $peran): void {
+    if ($peran['kode'] === 'admin' ? $saya['peran'] !== 'admin' : array_diff($peran['izin'], $saya['izin'])) {
+        throw new Galat("Peran $peran[nama] punya hak akses melebihi hak Anda.");
+    }
+}
+
+function penggunaLain(array $m, array $saya, string $pesan): array {
+    $p = cariPengguna($m);
+    if ((int) $p['id'] === (int) $saya['id']) throw new Galat($pesan);
+    if ($r = q('SELECT kode FROM peran WHERE kode = ?', [$p['peran']])->fetch()) wajibSetara($saya, cariPeran($r['kode']));
+    return $p;
+}
+
+function daftarPeran(array $saya): array {
+    $n = q('SELECT peran, COUNT(*) FROM pengguna GROUP BY peran')->fetchAll(PDO::FETCH_KEY_PAIR);
+    return array_map(function ($p) use ($n, $saya) {
+        $p['izin'] = izinPeran($p['kode'], $p['izin']);
+        $p['pengguna'] = (int) ($n[$p['kode']] ?? 0);
+        try { wajibSetara($saya, $p); $p['boleh'] = true; } catch (Galat) { $p['boleh'] = false; }
+        return $p;
+    }, q("SELECT * FROM peran ORDER BY kode <> 'admin', nama")->fetchAll());
+}
+
 function tambahPengguna(array $m, string $peran): int {
     $akun = periksaAkun($m['akun'] ?? '');
     $nama = teks($m['nama'] ?? '', 100) ?: $akun;
@@ -100,8 +130,21 @@ $umum = [
     },
 ];
 
-// Aksi untuk semua pengguna yang sudah masuk
-$anggota = [
+// Hak yang dibutuhkan tiap aksi, cukup salah satu. [] = semua yang sudah masuk. Aksi yang tidak terdaftar di sini selalu ditolak.
+const HAK_AKSI = [
+    'keluar' => [], 'ganti_sandi' => [], 'data' => [], 'tempo' => [],
+    'riwayat' => ['lihat_kendaraan'],
+    'simpan' => ['ubah_kendaraan'], 'impor' => ['ubah_kendaraan'], 'aktif' => ['ubah_kendaraan'], 'hapus' => ['hapus_kendaraan'],
+    'antrean' => ['cek'], 'hasil' => ['cek'],
+    'tangani' => ['tangani'], 'tangani_hapus' => ['tangani', 'hapus_tangani'],
+    'setelan' => ['atur_jadwal'],
+    'pengguna' => ['kelola_pengguna'], 'pengguna_tambah' => ['kelola_pengguna'], 'pengguna_aktif' => ['kelola_pengguna'],
+    'pengguna_sandi' => ['kelola_pengguna'], 'pengguna_peran' => ['kelola_pengguna'],
+    'peran' => ['kelola_peran'], 'peran_simpan' => ['kelola_peran'], 'peran_hapus' => ['kelola_peran'],
+];
+
+// Aksi untuk pengguna yang sudah masuk
+$aksi = [
     'keluar' => function (): array {
         q('DELETE FROM sesi WHERE token = ?', [hashSesi()]);
         setCookieSesi('', 1);
@@ -114,9 +157,11 @@ $anggota = [
         q('DELETE FROM sesi WHERE pengguna_id = ? AND token <> ?', [$saya['id'], hashSesi()]);
         return ['ok' => true];
     },
-    'data' => fn (array $m, array $saya): array => [
-        'saya' => $saya, 'settings' => setelan(), 'ringkasan' => ringkasan(),
-        'vehicles' => array_map('kendaraanKeluar', q('SELECT * FROM kendaraan')->fetchAll()),
+    'data' => fn (array $m, array $saya): array => !bisa($saya, 'lihat_ringkasan', 'lihat_kendaraan')
+        ? ['saya' => $saya, 'settings' => setelan(), 'ringkasan' => ['sejak' => (object) [], 'baru' => 0, 'selesai' => 0, 'bulan' => []], 'vehicles' => [], 'penanganan' => []]
+        : ['saya' => $saya, 'settings' => setelan(), 'ringkasan' => ringkasan(),
+        // Tanpa hak halaman Kendaraan, nomor rangka, mesin, dan teks hasil tidak ikut dikirim
+        'vehicles' => array_map('kendaraanKeluar', q('SELECT ' . (bisa($saya, 'lihat_kendaraan') ? '*' : 'id, plat, kendaraan, pemilik, aktif, status, lastCheck, dibuat') . ' FROM kendaraan')->fetchAll()),
         'penanganan' => q('SELECT id, vid, plat, tahap, tanggal, pic, catatan, dibuat, oleh, oleh_id FROM penanganan ORDER BY dibuat DESC, id DESC')->fetchAll(),
     ],
     'riwayat' => fn (array $m): array => ['history' => array_map(
@@ -175,13 +220,13 @@ $anggota = [
     'tangani_hapus' => function (array $m, array $saya): array {
         $p = q('SELECT id, oleh_id FROM penanganan WHERE id = ?', [(int) ($m['id'] ?? 0)])->fetch();
         if (!$p) throw new Galat('Catatan ini sudah dihapus.');
-        if ($saya['peran'] !== 'admin' && (int) $p['oleh_id'] !== (int) $saya['id']) throw new Galat('Hanya pencatat atau admin yang bisa menghapus catatan ini.');
+        if (!bisa($saya, 'hapus_tangani') && (int) $p['oleh_id'] !== (int) $saya['id']) throw new Galat('Anda hanya bisa menghapus catatan yang Anda buat sendiri.');
         q('DELETE FROM penanganan WHERE id = ?', [$p['id']]);
         return ['ok' => true];
     },
     // Tiga aksi berikut dipakai ekstensi
-    'tempo' => fn (): array => ['settings' => setelan(),
-        'n' => (int) q('SELECT COUNT(*) FROM kendaraan WHERE ' . SQL_TEMPO, [batasTempo()])->fetchColumn()],
+    'tempo' => fn (array $m, array $saya): array => ['settings' => setelan(),
+        'n' => !bisa($saya, 'cek') ? 0 : (int) q('SELECT COUNT(*) FROM kendaraan WHERE ' . SQL_TEMPO, [batasTempo()])->fetchColumn()],
     'antrean' => function (array $m): array {
         $ids = daftarId($m, 1000);
         $semua = $ids
@@ -204,10 +249,7 @@ $anggota = [
         q('INSERT INTO riwayat (vid, plat, at, status, info, oleh) VALUES (?,?,?,?,?,?)', [$v['id'], $v['plat'], $at, $m['status'], $info, $saya['nama']]);
         return ['ok' => true];
     }),
-];
-
-// Aksi khusus admin
-$admin = [
+    // Pengaturan
     'setelan' => function (array $m): array {
         $s = (array) ($m['settings'] ?? []);
         $angka = fn ($k, $maks) => min($maks, max(1, (int) round((float) ($s[$k] ?? 1))));
@@ -216,38 +258,70 @@ $admin = [
         }
         return ['ok' => true];
     },
-    'pengguna' => fn (): array => ['pengguna' => array_map(
+    'pengguna' => fn (array $m, array $saya): array => ['peran' => daftarPeran($saya), 'pengguna' => array_map(
         fn ($p) => ['id' => (int) $p['id'], 'aktif' => (bool) $p['aktif']] + $p,
         q('SELECT id, akun, nama, peran, aktif FROM pengguna ORDER BY nama')->fetchAll())],
-    'pengguna_tambah' => function (array $m): array {
-        tambahPengguna($m, ($m['peran'] ?? '') === 'admin' ? 'admin' : 'anggota');
+    'pengguna_tambah' => function (array $m, array $saya): array {
+        $r = cariPeran($m['peran'] ?? '');
+        wajibSetara($saya, $r);
+        tambahPengguna($m, $r['kode']);
         return ['ok' => true];
     },
     'pengguna_aktif' => function (array $m, array $saya): array {
-        $p = cariPengguna($m);
-        if ((int) $p['id'] === (int) $saya['id']) throw new Galat('Anda tidak bisa menonaktifkan akun sendiri.');
+        $p = penggunaLain($m, $saya, 'Anda tidak bisa menonaktifkan akun sendiri.');
         q('UPDATE pengguna SET aktif = ? WHERE id = ?', [empty($m['aktif']) ? 0 : 1, $p['id']]);
         q('DELETE FROM sesi WHERE pengguna_id = ?', [$p['id']]);
         return ['ok' => true];
     },
     'pengguna_sandi' => function (array $m, array $saya): array {
-        $p = cariPengguna($m);
-        if ((int) $p['id'] === (int) $saya['id']) throw new Galat('Ubah kata sandi sendiri lewat menu Akun.');
+        $p = penggunaLain($m, $saya, 'Ubah kata sandi sendiri lewat menu Akun.');
         q('UPDATE pengguna SET sandi = ? WHERE id = ?', [periksaSandi($m['sandi'] ?? ''), $p['id']]);
         q('DELETE FROM sesi WHERE pengguna_id = ?', [$p['id']]);
         return ['ok' => true];
     },
+    'pengguna_peran' => function (array $m, array $saya): array {
+        $p = penggunaLain($m, $saya, 'Anda tidak bisa mengubah peran sendiri.');
+        $r = cariPeran($m['peran'] ?? '');
+        wajibSetara($saya, $r);
+        q('UPDATE pengguna SET peran = ? WHERE id = ?', [$r['kode'], $p['id']]);
+        return ['ok' => true];
+    },
+    'peran' => fn (array $m, array $saya): array => ['peran' => daftarPeran($saya),
+        'izin' => array_map(fn ($k) => ['kode' => $k, 'grup' => IZIN[$k][0], 'nama' => IZIN[$k][1], 'boleh' => bisa($saya, $k)], array_keys(IZIN))],
+    'peran_simpan' => fn (array $m, array $saya): array => dalamTransaksi(function () use ($m, $saya) {
+        $lama = isset($m['kode']) ? cariPeran($m['kode']) : null;
+        if (($lama['kode'] ?? '') === 'admin') throw new Galat('Peran Admin selalu punya semua hak akses.');
+        if ($lama) wajibSetara($saya, $lama);
+        $nama = teks($m['nama'] ?? '', 60);
+        if ($nama === '') throw new Galat('Isi nama peran.');
+        $kembar = q('SELECT kode FROM peran WHERE nama = ?', [$nama])->fetch();
+        if ($kembar && $kembar['kode'] !== ($lama['kode'] ?? null)) throw new Galat("Peran $nama sudah ada.");
+        $izin = array_intersect(array_keys(IZIN), array_filter((array) ($m['izin'] ?? []), 'is_string'));
+        // Fitur kendaraan tidak bisa dipakai tanpa halamannya
+        if (array_intersect($izin, ['ubah_kendaraan', 'hapus_kendaraan', 'cek']) || (array_intersect($izin, ['tangani', 'hapus_tangani']) && !in_array('lihat_ringkasan', $izin, true))) $izin[] = 'lihat_kendaraan';
+        $izin = array_values(array_unique($izin));
+        $kode = $lama['kode'] ?? 'p' . bin2hex(random_bytes(4));
+        wajibSetara($saya, ['kode' => $kode, 'nama' => $nama, 'izin' => $izin]);
+        q('REPLACE INTO peran (kode, nama, izin) VALUES (?,?,?)', [$kode, $nama, json_encode($izin)]);
+        return ['ok' => true];
+    }),
+    'peran_hapus' => fn (array $m, array $saya): array => dalamTransaksi(function () use ($m, $saya) {
+        $p = cariPeran($m['kode'] ?? '');
+        if ($p['kode'] === 'admin') throw new Galat('Peran Admin tidak bisa dihapus.');
+        wajibSetara($saya, $p);
+        if (q('SELECT 1 FROM pengguna WHERE peran = ? LIMIT 1', [$p['kode']])->fetch()) throw new Galat("Peran $p[nama] masih dipakai. Pindahkan penggunanya ke peran lain dulu.");
+        q('DELETE FROM peran WHERE kode = ?', [$p['kode']]);
+        return ['ok' => true];
+    }),
 ];
 
 function jalankan(array $m): array {
-    global $umum, $anggota, $admin;
+    global $umum, $aksi;
     $t = is_string($m['t'] ?? null) ? $m['t'] : '';
     if (isset($umum[$t])) return $umum[$t]($m);
     $saya = saya();
     if (!$saya) { http_response_code(401); return ['error' => 'Anda belum masuk.', 'masuk' => true]; }
-    perbaruiSkema();
-    if (isset($anggota[$t])) return $anggota[$t]($m, $saya);
-    if (!isset($admin[$t])) return ['error' => 'Perintah tidak dikenal.'];
-    if ($saya['peran'] !== 'admin') return ['error' => 'Hanya admin yang bisa melakukan ini.'];
-    return $admin[$t]($m, $saya);
+    if (!isset($aksi[$t], HAK_AKSI[$t])) return ['error' => 'Perintah tidak dikenal.'];
+    if (HAK_AKSI[$t] && !bisa($saya, ...HAK_AKSI[$t])) return ['error' => 'Peran Anda tidak punya hak untuk melakukan ini. Hubungi admin.'];
+    return $aksi[$t]($m, $saya);
 }

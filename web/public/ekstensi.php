@@ -1,9 +1,11 @@
 <?php
-// Mengunduh ekstensi sebagai zip, hanya untuk pengguna yang sudah masuk
+// Mengunduh ekstensi sebagai zip, hanya untuk pengguna yang berhak mengecek
 declare(strict_types=1);
 ini_set('display_errors', '0');
 require dirname(__DIR__) . '/src/inti.php';
-if (!saya()) { header('Location: masuk.html'); exit; }
+$saya = saya();
+if (!$saya) { header('Location: masuk.html'); exit; }
+if (!bisa($saya, 'cek')) { http_response_code(403); exit('Peran Anda tidak punya hak untuk mengecek tilang.'); }
 $dir = dirname(__DIR__, 2) . '/ekstensi';
 $tmp = tempnam(sys_get_temp_dir(), 'ptk');
 $zip = new ZipArchive();

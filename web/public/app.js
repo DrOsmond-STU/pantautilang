@@ -89,10 +89,53 @@ function tampil() {
     !q || (qb && bersih(v.plat).includes(qb)) || [v.kendaraan, v.pemilik, v.catatan].join(' ').toLowerCase().includes(q));
 }
 
+// Halaman dan hak yang membukanya. Ini hanya mengatur tampilan; server memeriksa hak pada setiap permintaan.
+const HALAMAN = {
+  ringkasan: ['Ringkasan', 'lihat_ringkasan', '#hlmRingkasan'],
+  kendaraan: ['Kendaraan', 'lihat_kendaraan', '#hlmKendaraan'],
+  jadwal: ['Jadwal', 'atur_jadwal', '#hlmJadwal'],
+  pengguna: ['Pengguna', 'kelola_pengguna', '#hlmPengguna'],
+  'hak-akses': ['Hak akses', 'kelola_peran', '#hlmPeran']
+};
+const bisa = (izin) => !!state.saya?.izin.includes(izin);
+function halamanKini() {
+  const boleh = Object.keys(HALAMAN).filter((k) => bisa(HALAMAN[k][1])), minta = location.hash.slice(1);
+  return boleh.includes(minta) ? minta : boleh[0];
+}
+function bukaTab(nama) {
+  history.replaceState(null, '', nama === 'ringkasan' ? location.pathname : `#${nama}`);
+  menuSamping(false); $('#tip').hidden = true;
+  gambar(); scrollTo(0, 0);
+}
+function menuSamping(buka) {
+  document.body.classList.toggle('bukaMenu', buka);
+  $('#btnMenu').setAttribute('aria-expanded', buka);
+}
+let halamanLama = null;
+function gambarKerangka() {
+  const kini = halamanKini();
+  for (const [k, [, izin, id]] of Object.entries(HALAMAN)) {
+    $(id).hidden = k !== kini;
+    const b = $(`[data-hlm="${k}"]`); b.hidden = !bisa(izin);
+    k === kini ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  }
+  $('#judulAtur').hidden = !['atur_jadwal', 'kelola_pengguna', 'kelola_peran'].some(bisa);
+  $('#hlmTanpaHak').hidden = !!kini;
+  $('#judulHlm').textContent = kini ? HALAMAN[kini][0] : 'Tidak ada akses';
+  document.querySelectorAll('[data-izin]').forEach((e) => { e.hidden = !bisa(e.dataset.izin); });
+  $('#namaAkun').replaceChildren(state.saya.nama, el('small', '', state.saya.peranNama || 'Tanpa peran'));
+  const data = kini === 'ringkasan' || kini === 'kendaraan';
+  $('#btnImpor').hidden = $('#btnTambah').hidden = !data || !bisa('ubah_kendaraan');
+  $('#kondisi').hidden = !data;
+  $('#pasang').hidden = !data || !!state.ekstensi || !bisa('cek');
+  // Isian pengaturan dimuat sekali saat halamannya dibuka, supaya pembaruan berkala tidak menimpa ketikan
+  if (kini !== halamanLama) { halamanLama = kini; ({ jadwal: isiJadwal, pengguna: gambarPengguna, 'hak-akses': muatPeran })[kini]?.(); }
+  return kini;
+}
+
 function gambar() {
   if (!state.siap) return;
-  $('#btnSetelan').hidden = $('#btnPengguna').hidden = state.saya.peran !== 'admin';
-  $('#pasang').hidden = !!state.ekstensi;
+  const kini = gambarKerangka();
   const semua = state.vehicles, n = semua.filter(SARING.tempo[1]).length, t = semua.filter((v) => ['tilang', 'konfirmasi'].includes(v.kondisi)).length, b = semua.filter(SARING.beda[1]).length;
   $('#ringkas').textContent = !semua.length ? 'Belum ada kendaraan'
     : n ? `${n} dari ${semua.length} kendaraan perlu dicek` : 'Tidak ada yang perlu dicek sekarang';
@@ -108,25 +151,24 @@ function gambar() {
     return b;
   }));
 
-  const ringkasan = location.hash !== '#kendaraan';
-  $('#hlmRingkasan').hidden = !ringkasan; $('#hlmKendaraan').hidden = ringkasan;
-  $('#tabRingkasan').setAttribute('aria-pressed', ringkasan);
-  $('#tabKendaraan').setAttribute('aria-pressed', !ringkasan);
-  if (ringkasan) gambarRingkasan();
+  if (kini === 'ringkasan') gambarRingkasan();
+  if (kini !== 'kendaraan') return;
+  $('#hlmKendaraan .tabel').classList.toggle('tanpaPilih', !bisa('cek') && !bisa('hapus_kendaraan'));
 
   const list = tampil();
   $('#isi').replaceChildren(...list.map(baris));
   $('#hlmKendaraan table').hidden = !list.length;
   const k = $('#kosong'); k.hidden = !!list.length;
   if (!list.length) k.replaceChildren(...(semua.length ? [el('p', '', 'Tidak ada kendaraan yang sesuai.')]
-    : [el('p', '', 'Isi database lewat Excel atau tambahkan satu per satu.'), tombol('Impor Excel', bukaImpor, 'utama')]));
+    : !bisa('ubah_kendaraan') ? [el('p', '', 'Belum ada kendaraan di database.')]
+      : [el('p', '', 'Isi database lewat Excel atau tambahkan satu per satu.'), tombol('Impor Excel', bukaImpor, 'utama')]));
   $('#semua').checked = !!list.length && list.every((v) => state.pilih.has(v.id));
   $('#aksi').hidden = !state.pilih.size;
   $('#terpilih').textContent = `${state.pilih.size} dipilih`;
 }
 
-function centang(label, on, fn) {
-  const c = el('input'); c.type = 'checkbox'; c.checked = on; c.setAttribute('aria-label', label);
+function centang(label, on, fn, mati = false) {
+  const c = el('input'); c.type = 'checkbox'; c.checked = on; c.disabled = mati; c.setAttribute('aria-label', label);
   c.onchange = () => fn(c.checked);
   return c;
 }
@@ -138,15 +180,15 @@ function baris(v) {
     td(centang(`Pilih ${v.plat}`, state.pilih.has(v.id), (on) => { on ? state.pilih.add(v.id) : state.pilih.delete(v.id); gambar(); })),
     td(el('span', 'plat', v.plat)),
     td(v.kendaraan || '-', v.pemilik ? el('small', '', v.pemilik) : null),
-    td(`…${v.rangka.slice(-5)} / …${v.mesin.slice(-5)}`),
+    td(`…${v.rangka.slice(-5)}`, el('small', '', `…${v.mesin.slice(-5)}`)),
     td(el('span', `st ${v.kondisi}`, KONDISI[v.kondisi]), v.status === 'tilang' && v.tindakan ? el('small', '', ketTindakan(v)) : null),
     td(v.lastCheck ? waktu(v.lastCheck) : 'Belum pernah', tempo && v.lastCheck ? el('small', 'tempo', 'Perlu dicek ulang') : null),
-    td(centang(`Pantau ${v.plat}`, v.aktif, async (aktif) => { const r = await kirim({ t: 'aktif', id: v.id, aktif }); if (r.error) pesan(r.error); berubah(); })),
+    td(centang(`Pantau ${v.plat}`, v.aktif, async (aktif) => { const r = await kirim({ t: 'aktif', id: v.id, aktif }); if (r.error) pesan(r.error); berubah(); }, !bisa('ubah_kendaraan'))),
     td(el('div', 'baris',
-      ...(v.status === 'tilang' ? [tombol('Tindak lanjut', () => bukaTangani(v))] : []),
-      tombol('Cek', () => mulai([v.id])),
+      ...(v.status === 'tilang' && bisa('tangani') ? [tombol('Tindak lanjut', () => bukaTangani(v))] : []),
+      bisa('cek') ? tombol('Cek', () => mulai([v.id])) : '',
       tombol('Riwayat', () => bukaRiwayat(v)),
-      tombol('Ubah', () => bukaForm(v)))));
+      bisa('ubah_kendaraan') ? tombol('Ubah', () => bukaForm(v)) : '')));
 }
 
 async function mulai(ids) {
@@ -266,20 +308,6 @@ $('#btnEkspor').onclick = () => {
     [v.plat, v.rangka, v.mesin, v.kendaraan, v.pemilik, v.catatan, KONDISI[v.kondisi], v.lastCheck ? waktu(v.lastCheck) : '', v.info])], 'data-kendaraan.xlsx');
 };
 
-// Jadwal
-$('#btnSetelan').onclick = () => {
-  const f = $('#dlgSetelan form').elements, s = state.settings;
-  const sat = [1440, 60, 1].find((x) => s.ulangMenit % x === 0);
-  f.ingatMenit.value = s.ingatMenit; f.ulang.value = s.ulangMenit / sat; f.satuan.value = sat; f.notifikasi.checked = s.notifikasi;
-  $('#dlgSetelan').showModal();
-};
-$('#dlgSetelan form').onsubmit = async (e) => {
-  e.preventDefault();
-  const f = e.target.elements;
-  const r = await kirim({ t: 'setelan', settings: { ingatMenit: f.ingatMenit.value, ulangMenit: f.ulang.value * f.satuan.value, notifikasi: f.notifikasi.checked } });
-  $('#dlgSetelan').close(); await berubah(); pesan(r.error || 'Jadwal disimpan');
-};
-
 // Tindak lanjut tilang: konfirmasi, pembayaran, atau penyelesaian
 const tgl = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 function ketTindakan(v) {
@@ -319,7 +347,7 @@ async function bukaRiwayat(v) {
   if (r.error) return pesan(r.error);
   const h = [...r.history, ...state.penanganan.filter((p) => p.vid === v.id).map((p) => ({ ...p, at: p.dibuat }))].sort((a, b) => b.at - a.at);
   // Tindakan bisa juga dicatat belakangan, setelah ETLE tidak lagi menampilkan tilangnya
-  $('#btnTanganiRiwayat').hidden = !r.history.some((x) => x.status === 'tilang');
+  $('#btnTanganiRiwayat').hidden = !bisa('tangani') || !r.history.some((x) => x.status === 'tilang');
   $('#btnTanganiRiwayat').onclick = () => { $('#dlgRiwayat').close(); bukaTangani(v); };
   $('#riwayat').replaceChildren(...(h.length ? h.map((x) => x.tahap ? el('article', '',
     el('span', `st ${x.tahap === 'konfirmasi' ? 'konfirmasi' : 'selesai'}`, `Tilang ${TAHAP[x.tahap].toLowerCase()}`),
@@ -346,7 +374,7 @@ $('#btnHapusPilih').onclick = async () => {
 $('#btnPasang').onclick = () => $('#dlgPasang').showModal();
 $('#btnAkun').onclick = () => {
   const f = $('#dlgAkun form'); f.reset(); $('.galat', f).textContent = '';
-  $('#judulAkun').textContent = `${state.saya.nama} (${state.saya.akun})`;
+  $('#judulAkun').textContent = `${state.saya.nama} (${state.saya.akun}), ${state.saya.peranNama || 'tanpa peran'}`;
   $('#dlgAkun').showModal();
 };
 $('#btnKeluar').onclick = async () => {
@@ -362,32 +390,10 @@ $('#dlgAkun form').onsubmit = async (e) => {
   $('#dlgAkun').close(); pesan('Kata sandi diganti');
 };
 
-// Pengguna (admin)
-async function gambarPengguna() {
-  const r = await kirim({ t: 'pengguna' }), out = $('#daftarPengguna');
-  if (r.error) return out.replaceChildren(el('p', 'galat', r.error));
-  const jalankan = async (m, teks) => { const h = await kirim(m); pesan(h.error || teks); gambarPengguna(); };
-  out.replaceChildren(...r.pengguna.map((p) => el('div', 'orang',
-    el('span', '', p.nama, el('small', 'redup', `${p.akun}, ${p.peran}${p.aktif ? '' : ', nonaktif'}`)),
-    ...(p.id === state.saya.id ? [] : [
-      tombol('Atur ulang sandi', () => {
-        const sandi = prompt(`Kata sandi baru untuk ${p.nama} (minimal 10 karakter):`);
-        if (sandi) jalankan({ t: 'pengguna_sandi', id: p.id, sandi }, 'Kata sandi diatur ulang');
-      }),
-      tombol(p.aktif ? 'Nonaktifkan' : 'Aktifkan', () => jalankan({ t: 'pengguna_aktif', id: p.id, aktif: !p.aktif }, p.aktif ? 'Pengguna dinonaktifkan' : 'Pengguna diaktifkan'))
-    ]))));
-}
-$('#btnPengguna').onclick = () => {
-  const f = $('#dlgPengguna form'); f.reset(); $('.galat', f).textContent = '';
-  gambarPengguna(); $('#dlgPengguna').showModal();
-};
-$('#dlgPengguna form').onsubmit = async (e) => {
-  e.preventDefault();
-  const f = e.target, r = await kirim({ t: 'pengguna_tambah', ...Object.fromEntries(new FormData(f)) });
-  $('.galat', f).textContent = r.error || '';
-  if (r.error) return;
-  f.reset(); gambarPengguna(); pesan('Pengguna ditambahkan');
-};
+document.querySelectorAll('[data-hlm]').forEach((b) => (b.onclick = () => bukaTab(b.dataset.hlm)));
+$('#btnMenu').onclick = () => menuSamping(!document.body.classList.contains('bukaMenu'));
+$('#tirai').onclick = () => menuSamping(false);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') menuSamping(false); });
 document.querySelectorAll('[data-tutup]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
 
 window.addEventListener('focus', muat);

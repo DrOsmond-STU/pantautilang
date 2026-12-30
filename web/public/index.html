@@ -6,39 +6,48 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pantau Tilang Kendaraan</title>
 <link rel="icon" href="icons/32.png">
-<link rel="stylesheet" href="app.css?v=cece8059d1">
+<link rel="stylesheet" href="app.css?v=3265af4047">
 </head>
 <body>
-<div class="pita">
-<header>
-  <h1>Pantau Tilang</h1>
-  <nav>
-    <button id="btnAkun">Akun</button>
-    <button id="btnPengguna" hidden>Pengguna</button>
-    <button id="btnSetelan" hidden>Jadwal</button>
-    <button id="btnImpor">Impor Excel</button>
-    <button id="btnTambah">Tambah kendaraan</button>
+<svg class="simbol" aria-hidden="true"><symbol id="i-ringkasan" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM15 4h5v5h-5zM15 13h5v7h-5zM4 15h7v5H4z"/></symbol><symbol id="i-mobil" viewBox="0 0 24 24"><path d="M4 16v-4l2-6h12l2 6v4M3 16h18v3H3zM8 12h8"/></symbol><symbol id="i-jam" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2"/></symbol><symbol id="i-orang" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol><symbol id="i-perisai" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></symbol><symbol id="i-awas" viewBox="0 0 24 24"><path d="M12 4L2.5 20h19zM12 10v4M12 17h.01"/></symbol><symbol id="i-cek" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol></svg>
+<aside class="samping" id="samping">
+  <div class="merek"><img src="icons/128.png" alt="">Pantau Tilang</div>
+  <hr>
+  <nav aria-label="Menu utama">
+    <button id="tabRingkasan" data-hlm="ringkasan"><span class="kotak"><svg class="ikon" aria-hidden="true"><use href="#i-ringkasan"/></svg></span>Ringkasan</button>
+    <button id="tabKendaraan" data-hlm="kendaraan"><span class="kotak"><svg class="ikon" aria-hidden="true"><use href="#i-mobil"/></svg></span>Kendaraan</button>
+    <p id="judulAtur">Pengaturan</p>
+    <button id="tabJadwal" data-hlm="jadwal"><span class="kotak"><svg class="ikon" aria-hidden="true"><use href="#i-jam"/></svg></span>Jadwal</button>
+    <button id="tabPengguna" data-hlm="pengguna"><span class="kotak"><svg class="ikon" aria-hidden="true"><use href="#i-orang"/></svg></span>Pengguna</button>
+    <button id="tabPeran" data-hlm="hak-akses"><span class="kotak"><svg class="ikon" aria-hidden="true"><use href="#i-perisai"/></svg></span>Hak akses</button>
   </nav>
+</aside>
+<div id="tirai"></div>
+<div class="badan">
+<header>
+  <div class="judulAtas">
+    <button id="btnMenu" aria-label="Buka menu" aria-controls="samping" aria-expanded="false"><svg class="ikon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <div><p class="redup layar">Pantau Tilang</p><h1 id="judulHlm"></h1></div>
+  </div>
+  <div class="aksiAtas">
+    <button id="btnImpor">Impor Excel</button>
+    <button id="btnTambah" class="utama">Tambah kendaraan</button>
+    <button id="btnAkun"><svg class="ikon" aria-hidden="true"><use href="#i-orang"/></svg><span id="namaAkun">Akun</span></button>
+  </div>
 </header>
+
+<main>
   <section class="pasang" id="pasang" hidden>
     <p>Ekstensi Pantau Tilang belum terpasang di browser ini. Ekstensi diperlukan untuk mengisi form ETLE dan menampilkan pengingat.</p>
     <button id="btnPasang">Pasang ekstensi</button>
   </section>
-  <section class="jadwal" aria-live="polite">
+  <section class="jadwal" id="kondisi" aria-live="polite" hidden>
     <div>
       <p class="besar" id="ringkas"></p>
       <p class="redup" id="rinci"></p>
     </div>
-    <button class="utama" id="btnMulai">Mulai cek</button>
+    <button class="utama" id="btnMulai" data-izin="cek">Mulai cek</button>
   </section>
-
-  <div class="tab" role="group" aria-label="Tampilan" id="tab">
-    <button id="tabRingkasan">Ringkasan</button>
-    <button id="tabKendaraan">Kendaraan</button>
-  </div>
-</div>
-
-<main>
 
   <div id="hlmRingkasan" hidden>
     <div class="angka" id="angka"></div>
@@ -58,8 +67,10 @@
       <section class="panel">
         <h2>Pengecekan 6 bulan terakhir</h2>
         <p class="redup">Kendaraan yang dicek tiap bulan, dihitung sekali per bulan</p>
-        <p class="legenda"><span class="lain">Tanpa catatan tilang</span><span class="tilang">Ada tilang</span></p>
-        <div id="grafikBulan"></div>
+        <div class="malam">
+          <p class="legenda"><span class="lain">Tanpa catatan tilang</span><span class="tilang">Ada tilang</span></p>
+          <div id="grafikBulan"></div>
+        </div>
         <details class="layar"><summary>Lihat sebagai tabel</summary>
           <table><thead><tr><th>Bulan</th><th>Dicek</th><th>Ada tilang</th></tr></thead><tbody id="tabelBulan"></tbody></table>
         </details>
@@ -85,7 +96,7 @@
     </section>
   </div>
 
-  <div id="hlmKendaraan">
+  <div id="hlmKendaraan" class="panel" hidden>
   <div class="alat">
     <div class="saring" id="saring" role="group" aria-label="Saring status"></div>
     <input type="search" id="cari" placeholder="Cari plat, pemilik, kendaraan" aria-label="Cari">
@@ -94,8 +105,8 @@
 
   <div class="aksi" id="aksi" hidden>
     <span id="terpilih"></span>
-    <button id="btnCekPilih">Cek yang dipilih</button>
-    <button id="btnHapusPilih" class="bahaya">Hapus</button>
+    <button id="btnCekPilih" data-izin="cek">Cek yang dipilih</button>
+    <button id="btnHapusPilih" class="bahaya" data-izin="hapus_kendaraan">Hapus</button>
   </div>
 
   <div class="tabel">
@@ -109,8 +120,63 @@
     <div id="kosong" class="kosong" hidden></div>
   </div>
   </div>
+  <section id="hlmJadwal" class="panel" hidden><form class="isian" id="formJadwal">
+    <h2>Jadwal pengecekan</h2>
+    <p class="redup">Berlaku untuk semua pengguna. Pengingat berjalan selama Chrome terbuka dan ekstensi terpasang.</p>
+    <label>Periksa jadwal dan ingatkan setiap (menit) <input name="ingatMenit" type="number" min="1" max="10080" required></label>
+    <div class="dua">
+      <label>Cek ulang tiap kendaraan setiap <input name="ulang" type="number" min="1" required></label>
+      <label>Satuan <select name="satuan"><option value="1">menit</option><option value="60">jam</option><option value="1440">hari</option></select></label>
+    </div>
+    <label class="cek"><input name="notifikasi" type="checkbox"> Tampilkan notifikasi</label>
+    <button class="utama">Simpan jadwal</button>
+  </form></section>
+
+  <div id="hlmPengguna" hidden>
+    <section class="panel">
+      <h2>Daftar pengguna</h2>
+      <p class="redup">Peran menentukan halaman dan fitur yang bisa dipakai. Perubahan langsung berlaku.</p>
+      <div class="tabel"><table>
+        <thead><tr><th>Nama</th><th>Peran</th><th>Status</th><th><span class="sr">Tindakan</span></th></tr></thead>
+        <tbody id="daftarPengguna"></tbody>
+      </table></div>
+    </section>
+    <section class="panel"><form class="isian" id="formPengguna">
+      <h2>Tambah pengguna</h2>
+      <div class="dua">
+        <label>Nama lengkap <input name="nama" autocomplete="off" required></label>
+        <label>Nama akun <input name="akun" autocomplete="off" autocapitalize="none" required></label>
+        <label>Kata sandi awal <input name="sandi" type="text" autocomplete="off" minlength="10" required></label>
+        <label>Peran <select name="peran" required></select></label>
+      </div>
+      <p class="galat" role="alert"></p>
+      <button class="utama">Tambah pengguna</button>
+    </form></section>
+  </div>
+
+  <div id="hlmPeran" hidden>
+    <section class="panel">
+      <h2>Hak akses tiap peran</h2>
+      <p class="redup">Centang halaman dan fitur yang boleh dipakai, lalu simpan. Peran Admin selalu punya semua hak.</p>
+      <div class="tabel"><table id="matriks"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+      <div class="simpanPeran"><span class="redup" id="ketPeran"></span><button class="utama" id="btnSimpanPeran" disabled>Simpan hak akses</button></div>
+    </section>
+    <section class="panel"><form class="isian" id="formPeran">
+      <h2>Tambah peran</h2>
+      <div class="dua">
+        <label>Nama peran <input name="nama" maxlength="60" autocomplete="off" placeholder="Misalnya Petugas lapangan" required></label>
+        <label>Salin hak dari <select name="salin"></select></label>
+      </div>
+      <p class="galat" role="alert"></p>
+      <button class="utama">Tambah peran</button>
+    </form></section>
+  </div>
+
+  <section id="hlmTanpaHak" class="panel kosong" hidden><p>Peran Anda belum diberi hak akses ke halaman mana pun. Hubungi admin.</p></section>
+
   <p class="redup kaki">Data tersimpan di server dan terlihat oleh semua pengguna yang punya akun. Aplikasi ini bukan milik kepolisian; hasil resmi ada di etle-pmj.id.</p>
 </main>
+</div>
 
 <dialog id="dlgForm"><form method="dialog">
   <h2 id="judulForm"></h2>
@@ -134,18 +200,6 @@
   <input type="file" id="berkas" accept=".xls,.xlsx,.xlsm,.csv" aria-label="Berkas Excel">
   <div id="pratinjau"></div>
   <menu><button type="button" data-tutup>Batal</button><button class="utama" id="btnSimpanImpor" disabled>Impor</button></menu>
-</form></dialog>
-
-<dialog id="dlgSetelan"><form method="dialog">
-  <h2>Jadwal pengecekan</h2>
-  <label>Periksa jadwal dan ingatkan setiap (menit) <input name="ingatMenit" type="number" min="1" max="10080" required></label>
-  <div class="dua">
-    <label>Cek ulang tiap kendaraan setiap <input name="ulang" type="number" min="1" required></label>
-    <label>Satuan <select name="satuan"><option value="1">menit</option><option value="60">jam</option><option value="1440">hari</option></select></label>
-  </div>
-  <label class="cek"><input name="notifikasi" type="checkbox"> Tampilkan notifikasi</label>
-  <p class="redup">Berlaku untuk semua pengguna. Pengingat berjalan selama Chrome terbuka dan ekstensi terpasang.</p>
-  <menu><button type="button" data-tutup>Batal</button><button class="utama">Simpan</button></menu>
 </form></dialog>
 
 <dialog id="dlgTangani"><form method="dialog">
@@ -189,26 +243,12 @@
   <menu><button type="button" id="btnKeluar">Keluar</button><button type="button" data-tutup>Batal</button><button class="utama">Ganti kata sandi</button></menu>
 </form></dialog>
 
-<dialog id="dlgPengguna"><form method="dialog">
-  <h2>Pengguna</h2>
-  <div id="daftarPengguna"></div>
-  <h3 id="judulPengguna">Tambah pengguna</h3>
-  <div class="dua">
-    <label>Nama lengkap <input name="nama" autocomplete="off" required></label>
-    <label>Nama akun <input name="akun" autocomplete="off" autocapitalize="none" required></label>
-    <label>Kata sandi awal <input name="sandi" type="text" autocomplete="off" minlength="10" required></label>
-    <label>Peran <select name="peran"><option value="anggota">Anggota</option><option value="admin">Admin</option></select></label>
-  </div>
-  <p class="redup">Semua pengguna bisa mengelola kendaraan. Admin juga bisa mengatur jadwal dan pengguna.</p>
-  <p class="galat" role="alert"></p>
-  <menu><button type="button" data-tutup>Tutup</button><button class="utama">Tambah pengguna</button></menu>
-</form></dialog>
-
 <div id="tip" role="tooltip" hidden></div>
 <div id="pesan" role="status"></div>
 <script src="lib/xlsx.full.min.js?v=cc015130aa"></script>
 <script src="common.js?v=dd9333253a"></script>
-<script src="app.js?v=17a622db9e"></script>
-<script src="ringkasan.js?v=be3e089ffd"></script>
+<script src="app.js?v=5ada372606"></script>
+<script src="akses.js?v=bc60d91682"></script>
+<script src="ringkasan.js?v=809e371d7d"></script>
 </body>
 </html>

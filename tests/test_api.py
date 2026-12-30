@@ -57,7 +57,7 @@ with Server() as s:
     cocok((r['baru'], r['selesai'], r['sejak'][x['id']]), (0, 1, awal))
 
     # Tindak lanjut tilang; tabelnya dibuat sendiri pada database versi lama
-    s.sql("DROP TABLE penanganan; DELETE FROM setelan WHERE kunci = 'versi_skema'")
+    s.sql("DROP TABLE penanganan; DROP TABLE peran; DELETE FROM setelan WHERE kunci = 'versi_skema'")
     cocok(a('data')['penanganan'], [])
     bayar = dict(id=x['id'], tahap='bayar', tanggal='2026-01-31', pic=' Dewi ', catatan='Bukti 1')
     cocok(a('tangani', **{**bayar, 'tahap': 'x'})['error'], 'Pilih tindakan yang dilakukan.')
@@ -84,14 +84,39 @@ with Server() as s:
     b = Klien(s.url)
     cocok(b('masuk', akun='CITRA', sandi='sandi-citra-1'), {'ok': True})
     cocok(len(b('data')['vehicles']), 2)
-    assert 'pencatat atau admin' in b('tangani_hapus', id=p['id'])['error']
+    assert 'buat sendiri' in b('tangani_hapus', id=p['id'])['error']
     cocok(b('tangani', **{**bayar, 'tahap': 'konfirmasi'}), {'ok': True})
     cocok(b('tangani_hapus', id=b('data')['penanganan'][0]['id']), {'ok': True}); cocok(len(a('data')['penanganan']), 1)
-    for t in ('setelan', 'pengguna', 'pengguna_tambah', 'pengguna_aktif', 'pengguna_sandi'):
-        cocok(b(t)['error'], 'Hanya admin yang bisa melakukan ini.')
+    for t in ('setelan', 'pengguna', 'pengguna_tambah', 'pengguna_aktif', 'pengguna_sandi', 'pengguna_peran', 'peran', 'peran_simpan', 'peran_hapus'):
+        assert 'tidak punya hak' in b(t)['error']
     ada = {p['akun']: p for p in a('pengguna')['pengguna']}
     assert 'sandi' not in ada['citra']
     assert 'sendiri' in a('pengguna_aktif', id=ada['admin']['id'], aktif=False)['error']
+    # Peran: hak dibaca ulang tiap permintaan, dan tidak ada yang bisa menaikkan haknya sendiri
+    pr = {p['kode']: p for p in a('peran')['peran']}
+    cocok((sorted(pr), len(pr['admin']['izin']), pr['anggota']['pengguna']), (['admin', 'anggota', 'pemantau'], 10, 1))
+    idc = ada['citra']['id']
+    cocok(a('pengguna_peran', id=idc, peran='pemantau'), {'ok': True})
+    d2 = b('data'); cocok((d2['saya']['peranNama'], d2['saya']['izin'], len(d2['vehicles'])), ('Pemantau', ['lihat_ringkasan', 'lihat_kendaraan'], 2))
+    for t in ('simpan', 'impor', 'hapus', 'aktif', 'antrean', 'hasil', 'tangani', 'tangani_hapus'): assert 'tidak punya hak' in b(t)['error'], t
+    cocok(b('tempo')['n'], 0); assert 'history' in b('riwayat', id=x['id'])
+    cocok(a('peran_simpan', nama='Ringkas', izin=['lihat_ringkasan', 'ngawur']), {'ok': True})
+    ringkas = next(p for p in a('peran')['peran'] if p['nama'] == 'Ringkas'); cocok(ringkas['izin'], ['lihat_ringkasan'])
+    a('pengguna_peran', id=idc, peran=ringkas['kode'])
+    assert 'rangka' not in b('data')['vehicles'][0] and 'info' not in b('data')['vehicles'][0]; assert 'tidak punya hak' in b('riwayat', id=x['id'])['error']
+    cocok(a('peran_simpan', kode=ringkas['kode'], nama='Kosong', izin=[]), {'ok': True}); cocok(b('data')['vehicles'], [])
+    a('peran_simpan', kode=ringkas['kode'], nama='Kepala', izin=['cek', 'kelola_pengguna', 'kelola_peran'])
+    cocok(b('data')['saya']['izin'], ['lihat_kendaraan', 'kelola_pengguna', 'kelola_peran', 'cek'])  # halaman Kendaraan ikut dibuka
+    for hasil in (b('pengguna_tambah', nama='X', akun='xxx', sandi='sandi-xxx-12', peran='admin'), b('pengguna_sandi', id=ada['admin']['id'], sandi='sandi-xxx-12'),
+                  b('pengguna_aktif', id=ada['admin']['id'], aktif=False), b('pengguna_peran', id=ada['admin']['id'], peran=ringkas['kode']),
+                  b('peran_simpan', kode=ringkas['kode'], nama='Kepala', izin=['cek', 'atur_jadwal']), b('peran_simpan', nama='Baru', izin=['hapus_kendaraan']),
+                  b('peran_simpan', kode='anggota', nama='Anggota', izin=[]), b('peran_hapus', kode='anggota')):
+        assert 'melebihi hak Anda' in hasil['error'], hasil
+    assert 'peran sendiri' in b('pengguna_peran', id=idc, peran='anggota')['error']
+    assert 'selalu punya' in a('peran_simpan', kode='admin', nama='Admin', izin=[])['error']; assert 'tidak bisa dihapus' in a('peran_hapus', kode='admin')['error']
+    assert 'masih dipakai' in a('peran_hapus', kode=ringkas['kode'])['error']; assert 'sudah ada' in a('peran_simpan', nama='anggota', izin=[])['error']
+    cocok(a('pengguna_tambah', nama='X', akun='xxx', sandi='sandi-xxx-12', peran='tidak-ada')['error'], 'Peran tidak ditemukan.')
+    a('pengguna_peran', id=idc, peran='anggota'); cocok(a('peran_hapus', kode=ringkas['kode']), {'ok': True})
     b2 = Klien(s.url); b2('masuk', akun='citra', sandi='sandi-citra-1')
     cocok(b('ganti_sandi', lama='salah', baru='sandi-citra-2')['error'], 'Kata sandi lama salah.')
     cocok(b('ganti_sandi', lama='sandi-citra-1', baru='sandi-citra-2'), {'ok': True})

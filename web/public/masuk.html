@@ -6,13 +6,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Masuk - Pantau Tilang</title>
 <link rel="icon" href="icons/32.png">
-<link rel="stylesheet" href="app.css?v=cece8059d1">
+<link rel="stylesheet" href="app.css?v=3265af4047">
 </head>
 <body class="hlmMasuk">
 <main class="masuk">
-  <h1>Pantau Tilang</h1>
+  <div class="merek"><img src="icons/128.png" alt="">Pantau Tilang</div>
+  <h1 id="judul">Selamat datang</h1>
+  <p class="redup" id="ajakan">Masuk dengan nama akun dan kata sandi Anda.</p>
   <form id="form">
-    <h2 id="judul">Masuk</h2>
     <p class="redup" id="ket" hidden>Buat akun admin pertama. Setelah itu, admin bisa menambahkan pengguna lain.</p>
     <label id="barisNama" hidden>Nama lengkap <input name="nama" autocomplete="name"></label>
     <label>Nama akun <input name="akun" autocomplete="username" autocapitalize="none" required></label>
@@ -22,6 +23,7 @@
   </form>
   <p class="redup">Aplikasi ini bukan milik kepolisian. Hasil resmi ada di etle-pmj.id.</p>
 </main>
-<script src="masuk.js?v=a98bad5bd9"></script>
+<div class="lukisan" aria-hidden="true"></div>
+<script src="masuk.js?v=81c1859556"></script>
 </body>
 </html>

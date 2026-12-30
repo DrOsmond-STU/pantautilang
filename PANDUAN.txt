@@ -3,6 +3,10 @@ PANTAU TILANG KENDARAAN
 MASUK
 Buka https://tilang.semestateknologiutama.com. Akun dibuatkan oleh admin lewat menu Pengguna.
 
+PERAN DAN HAK AKSES
+- Admin: semua halaman dan fitur. Anggota: mengelola kendaraan, mengecek, dan mencatat tindak lanjut. Pemantau: hanya melihat.
+- Ubah peran seseorang di menu Pengguna. Ubah hak tiap peran atau buat peran baru di menu Hak akses.
+
 MEMASANG EKSTENSI (Chrome atau Edge di komputer)
 1. Di aplikasi web, klik "Pasang ekstensi", lalu unduh. Ekstrak ke folder tetap dan jangan hapus folder itu.
 2. Buka chrome://extensions (di Edge: edge://extensions).
@@ -27,7 +31,7 @@ MENGECEK
 MENCATAT PENYELESAIAN TILANG
 1. Klik "Tindak lanjut" pada kendaraan yang ada tilangnya.
 2. Pilih Dikonfirmasi, Dibayar, atau Diselesaikan tanpa pembayaran. Isi tanggal dan PIC.
-3. Catatannya tampil di tab Ringkasan dan bisa diekspor ke Excel.
+3. Catatannya tampil di halaman Ringkasan dan bisa diekspor ke Excel.
 
 Data kendaraan terlihat oleh semua pengguna yang punya akun.
 Aplikasi ini bukan milik kepolisian. Hasil resmi ada di https://etle-pmj.id

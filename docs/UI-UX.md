@@ -20,45 +20,42 @@ Notifikasi / "Mulai cek"
 
 ## Gaya visual
 
-Ciri khasnya adalah pelat nomor: putih, huruf tebal, garis tepi gelap. Dipakai untuk setiap nomor polisi di tabel dan panel. Kepala halaman berupa pita biru laut selebar layar berisi navigasi, kondisi sekarang, "Mulai cek", dan tab; isi berupa kartu putih di atas latar biru muda.
+Mengikuti Soft UI Dashboard (Creative Tim, MIT): latar abu sangat muda, kartu putih bersudut 16px dengan bayangan lembut, menu samping dengan ikon berkotak, dan gradasi ungu ke magenta. Ditulis sebagai CSS biasa, tanpa Tailwind. Ciri khas aplikasi tetap pelat nomor: putih, huruf tebal, garis tepi gelap.
 
 | Token | Nilai | Pemakaian |
 |---|---|---|
-| `--laut` | `#0e3254` | Pita kepala halaman, halaman masuk, panel di situs ETLE |
-| `--biru` | `#0b5cad` | Tombol utama, saringan terpilih |
-| `--ink` | `#10253a` | Teks |
-| `--redup` | `#516275` | Teks pendukung, status belum dicek |
-| `--garis` | `#cfdae5` | Garis tepi tombol |
-| `--dasar` | `#e9f0f7` | Latar halaman, garis tabel |
-| `--kertas` | `#ffffff` | Permukaan |
-| `--merah` | `#b3261e` | Ada tilang, hapus, badge |
-| `--hijau` | `#1b6e43` | Tidak ada tilang |
-| `--kuning` | `#7a5200` | Data tidak cocok, perlu dicek ulang |
+| `--ungu` | gradasi `#7928ca` ke `#d6006c` | Tombol utama, menu dan saringan terpilih, ikon angka utama |
+| `--gelap` | gradasi `#141727` ke `#3a416f` | Kartu "Mulai cek", bidang grafik bulanan |
+| `--ink` / `--redup` | `#344767` / `#5f6c85` | Teks / teks pendukung |
+| `--merah` | `#d1041c` | Ada tilang, hapus |
+| `--biru` | `#1d4fe0` | Tilang dikonfirmasi |
 | `--toska` | `#0b7285` | Tilang diselesaikan |
+| `--hijau` | `#157a2a` | Tidak ada tilang, pengguna aktif |
+| `--kuning` | `#a04a06` | Data tidak cocok, perlu dicek ulang |
 
-- Biru juga menandai tilang yang sudah dikonfirmasi. Merah, hijau, kuning, dan toska hanya untuk status dan tindakan hapus.
-- Huruf: `system-ui`. Isi 15px, keterangan 13-14px, judul dialog 19px, ringkasan 26px, angka utama 34px. Angka tabel memakai `tabular-nums`.
-- Sudut: tombol 8px, permukaan 12px, dialog 14px. Bayangan hanya pada dialog dan panel.
-- Lebar isi maksimal 1180px. Hanya mode terang.
+- Magenta lebih gelap dari contoh aslinya supaya teks putih di atasnya terbaca.
+- Merah, biru, toska, hijau, dan kuning hanya untuk status dan tindakan hapus. Label status memakai latar muda dengan teks tua.
+- Huruf Open Sans, disimpan di server sendiri. Isi 14px, keterangan 13px, judul kartu 16px, kesimpulan 22px, angka utama 26px.
+- Menu samping 266px; di bawah 992px menjadi laci yang dibuka tombol menu. Lebar isi maksimal 1240px. Hanya mode terang.
 
 ## Layar
 
 ### 0. Ringkasan (`gambar/9-ringkasan.png`)
 
-Tab pertama yang terbuka setelah masuk, untuk pimpinan yang perlu tahu kondisi tanpa membaca tabel. Semua bagian selalu tampil. Bila belum ada kendaraan, angkanya nol dan ringkasan berisi ajakan Impor Excel. Angka utama berada paling atas.
+Halaman pertama yang terbuka setelah masuk, untuk pimpinan yang perlu tahu kondisi tanpa membaca tabel. Semua bagian selalu tampil. Bila belum ada kendaraan, angkanya nol dan ringkasan berisi ajakan Impor Excel. Angka utama berada paling atas.
 
 - **Ringkasan eksekutif:** satu kalimat kesimpulan, lalu Kondisi, Kelengkapan, 30 hari terakhir, dan Tindak lanjut. Bila pengecekan belum lengkap, kesimpulan mengatakannya dan tidak menyebut "aman".
 - **Angka utama:** dipantau, tilang belum selesai, perlu dicek, hasil terkini.
-- **Status kendaraan:** batang mendatar; klik untuk membuka tab Kendaraan dengan saringan itu.
-- **Pengecekan 6 bulan terakhir:** batang bertumpuk, dengan legenda, keterangan saat disorot, dan tabel. Abu-abu `#7b8da3` untuk yang tanpa catatan tilang.
+- **Status kendaraan:** batang mendatar; klik untuk membuka halaman Kendaraan dengan saringan itu.
+- **Pengecekan 6 bulan terakhir:** batang bertumpuk, dengan legenda, keterangan saat disorot, dan tabel. Di atas bidang gelap: abu muda untuk yang tanpa catatan tilang, merah muda untuk yang ada tilang.
 - **Tilang yang belum selesai:** 10 catatan terlama, dengan tombol Tindak lanjut.
 - **Konfirmasi dan penyelesaian tilang:** 10 catatan terbaru berisi tindakan, tanggal, PIC, dan catatan; bisa diekspor ke Excel.
-- **Tindak lanjut (`gambar/10-tindak-lanjut.png`):** pilih Dikonfirmasi, Dibayar, atau Diselesaikan tanpa pembayaran, lalu tanggal dan PIC. Juga bisa dibuka dari tab Kendaraan dan dari Riwayat.
+- **Tindak lanjut (`gambar/10-tindak-lanjut.png`):** pilih Dikonfirmasi, Dibayar, atau Diselesaikan tanpa pembayaran, lalu tanggal dan PIC. Juga bisa dibuka dari halaman Kendaraan dan dari Riwayat.
 - **Cetak:** hanya isi tab, tanpa tombol dan navigasi.
 
 ### 1. Kendaraan (`gambar/1-dashboard.png`)
 
-- **Kepala:** Akun, Pengguna dan Jadwal (hanya admin), Impor Excel, Tambah kendaraan.
+- **Kepala:** judul halaman, Impor Excel, Tambah kendaraan, dan akun beserta nama perannya.
 - **Ajakan pasang ekstensi:** muncul di atas ringkasan bila ekstensi tidak terdeteksi.
 - **Ringkasan:** satu kalimat besar tentang kondisi sekarang dan tombol utama. Teks tombol menyebut jumlah, misalnya "Mulai cek 4 kendaraan".
 - **Alat:** saringan status dengan jumlah, pencarian, Ekspor Excel.
@@ -83,6 +80,7 @@ Pilih berkas, lihat pratinjau, baru simpan. Pratinjau menyebut jumlah baru, dipe
 
 ### 4. Jadwal (`gambar/4-jadwal.png`)
 
+Halaman sendiri di menu Pengaturan.
 Dua setelan terpisah: seberapa sering mengingatkan, dan kapan kendaraan dicek ulang. Jelaskan bahwa pengingat berjalan selama Chrome terbuka.
 
 ### 5. Panel di situs ETLE (`gambar/5-panel-isi.png`, `gambar/6-panel-hasil.png`)
@@ -102,7 +100,11 @@ Riwayat menampilkan status, waktu, nama pencatat, dan teks hasil, terbaru di ata
 
 ### 7. Pengguna dan masuk (`gambar/7-pengguna.png`, `gambar/8-masuk.png`)
 
-Admin menambah, menonaktifkan, dan mengatur ulang sandi pengguna. Halaman masuk hanya berisi nama akun dan kata sandi; tidak ada pendaftaran terbuka.
+Halaman Pengguna untuk menambah, menonaktifkan, mengganti peran, dan mengatur ulang sandi. Halaman masuk hanya berisi nama akun dan kata sandi; tidak ada pendaftaran terbuka.
+
+### 8. Hak akses (`gambar/11-hak-akses.png`, `gambar/12-petugas.png`)
+
+Tabel hak (baris) dan peran (kolom) dengan kotak centang; perubahan baru berlaku setelah Simpan. Menu, halaman, dan tombol yang bukan hak pengguna disembunyikan, bukan dinonaktifkan. Kolom Admin dan peran yang haknya melebihi pengguna terkunci.
 
 ## Penulisan
 

@@ -5,7 +5,25 @@ declare(strict_types=1);
 const STATUS_HASIL = ['aman', 'tilang', 'beda'];
 const SETELAN_AWAL = ['ingatMenit' => 30, 'ulangMenit' => 1440, 'notifikasi' => true];
 const TAHAP = ['konfirmasi', 'bayar', 'selesai'];
-const VERSI_SKEMA = '2'; // naikkan setiap kali skema() berubah
+const VERSI_SKEMA = '3'; // naikkan setiap kali skema() berubah
+// Hak akses: kode => [kelompok, nama]. Peran "admin" selalu punya semuanya.
+const IZIN = [
+    'lihat_ringkasan' => ['Halaman', 'Ringkasan'],
+    'lihat_kendaraan' => ['Halaman', 'Kendaraan'],
+    'atur_jadwal' => ['Halaman', 'Jadwal pengecekan'],
+    'kelola_pengguna' => ['Halaman', 'Pengguna'],
+    'kelola_peran' => ['Halaman', 'Hak akses'],
+    'ubah_kendaraan' => ['Fitur', 'Tambah, ubah, dan impor kendaraan'],
+    'hapus_kendaraan' => ['Fitur', 'Hapus kendaraan'],
+    'cek' => ['Fitur', 'Cek tilang dan catat hasilnya'],
+    'tangani' => ['Fitur', 'Catat tindak lanjut tilang'],
+    'hapus_tangani' => ['Fitur', 'Hapus tindak lanjut milik orang lain'],
+];
+const PERAN_AWAL = [
+    'admin' => ['Admin', []],
+    'anggota' => ['Anggota', ['lihat_ringkasan', 'lihat_kendaraan', 'ubah_kendaraan', 'hapus_kendaraan', 'cek', 'tangani']],
+    'pemantau' => ['Pemantau', ['lihat_ringkasan', 'lihat_kendaraan']],
+];
 const UMUR_SESI = 30 * 86400;
 
 class Galat extends Exception {}
@@ -56,8 +74,12 @@ function skema(): void {
             id INT AUTO_INCREMENT PRIMARY KEY, vid CHAR(32) NOT NULL, plat VARCHAR(12) NOT NULL, tahap VARCHAR(10) NOT NULL,
             tanggal DATE NOT NULL, pic VARCHAR(100) NOT NULL, catatan VARCHAR(200) NOT NULL,
             dibuat BIGINT NOT NULL, oleh VARCHAR(100) NOT NULL, oleh_id INT NOT NULL, INDEX (vid))",
+        "CREATE TABLE IF NOT EXISTS peran (kode VARCHAR(10) PRIMARY KEY, nama VARCHAR(60) NOT NULL UNIQUE, izin TEXT NOT NULL)",
         "CREATE TABLE IF NOT EXISTS setelan (kunci VARCHAR(30) PRIMARY KEY, nilai VARCHAR(100) NOT NULL)",
     ] as $sql) db()->exec($sql . ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    if (!q('SELECT 1 FROM peran LIMIT 1')->fetch()) {
+        foreach (PERAN_AWAL as $kode => [$nama, $izin]) q('INSERT IGNORE INTO peran (kode, nama, izin) VALUES (?,?,?)', [$kode, $nama, json_encode($izin)]);
+    }
     q("REPLACE INTO setelan (kunci, nilai) VALUES ('versi_skema', ?)", [VERSI_SKEMA]);
 }
 
@@ -92,9 +114,21 @@ function hashSesi(): string { return hash('sha256', (string) ($_COOKIE[namaCooki
 
 function saya(): ?array {
     if (empty($_COOKIE[namaCookie()])) return null;
-    return q('SELECT p.id, p.akun, p.nama, p.peran FROM sesi s JOIN pengguna p ON p.id = s.pengguna_id
-              WHERE s.token = ? AND s.sampai > ? AND p.aktif = 1', [hashSesi(), time()])->fetch() ?: null;
+    perbaruiSkema();
+    $p = q('SELECT p.id, p.akun, p.nama, p.peran, r.nama AS peranNama, r.izin FROM sesi s JOIN pengguna p ON p.id = s.pengguna_id
+            LEFT JOIN peran r ON r.kode = p.peran WHERE s.token = ? AND s.sampai > ? AND p.aktif = 1', [hashSesi(), time()])->fetch();
+    if (!$p) return null;
+    $p['izin'] = izinPeran($p['peran'], $p['izin']);
+    return $p;
 }
+
+// Dibaca ulang pada setiap permintaan, jadi perubahan hak langsung berlaku tanpa masuk ulang
+function izinPeran(string $kode, ?string $json): array {
+    if ($kode === 'admin') return array_keys(IZIN);
+    return array_values(array_intersect(array_keys(IZIN), (array) json_decode($json ?? '[]', true)));
+}
+
+function bisa(array $saya, string ...$izin): bool { return (bool) array_intersect($izin, $saya['izin']); }
 
 // Validasi kendaraan. Aturannya harus sama dengan public/common.js
 function teks(mixed $s, int $maks = 200): string {

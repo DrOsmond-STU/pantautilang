@@ -94,7 +94,7 @@ with Server() as server, sync_playwright() as p:
         a.wait_for_timeout(300)
     assert a.is_visible('#hlmRingkasan') and 'belum lengkap' in a.inner_text('#judulRingkas')
     a.click('#tabKendaraan')
-    a.wait_for_selector('#isi >> text=…00077 / …00088')  # nol di depan tidak hilang
+    a.wait_for_selector('#isi >> text=…00077')  # nol di depan tidak hilang
 
     a.click('#btnTambah'); foto(a, '2-form.png')
     for k, v in dict(plat='b1csv', rangka='12345', mesin='12345').items(): a.fill(f'#dlgForm [name={k}]', v)
@@ -102,9 +102,9 @@ with Server() as server, sync_playwright() as p:
     cocok(a.inner_text('#dlgForm .galat'), 'B 1 CSV sudah ada di database.')
     a.click('#dlgForm [data-tutup]')
 
-    a.click('#btnSetelan'); a.fill('[name=ingatMenit]', '5'); a.fill('[name=ulang]', '6'); a.select_option('[name=satuan]', '60')
+    a.click('#tabJadwal'); a.wait_for_selector('#formJadwal'); a.fill('[name=ingatMenit]', '5'); a.fill('[name=ulang]', '6'); a.select_option('[name=satuan]', '60')
     foto(a, '4-jadwal.png')
-    a.click('#dlgSetelan .utama'); a.wait_for_timeout(400)
+    a.click('#formJadwal .utama'); a.wait_for_timeout(400); a.click('#tabKendaraan')
     cocok(sw.evaluate('chrome.alarms.getAll()')[0]['periodInMinutes'], 5)
 
     with c.expect_page() as info: a.click('#btnMulai')
@@ -124,6 +124,7 @@ with Server() as server, sync_playwright() as p:
     cocok(sorted(kiriman), sorted(['p=B+1234+ABC&r=12345&m=12345', 'p=B+99+XY&r=23456&m=54321',
                                    'p=B+7+Z&r=00123&m=99999', 'p=B+1+CSV&r=00077&m=00088']))
     a.bring_to_front(); a.wait_for_timeout(400); foto(a, '1-dashboard.png')
+    cocok(a.evaluate("(() => { const t = document.querySelector('#hlmKendaraan .tabel'); return t.scrollWidth - t.clientWidth; })()"), 0)
     cocok(a.inner_text('#ringkas'), 'Tidak ada yang perlu dicek sekarang')
 
     a.click('#tabRingkasan'); assert not a.is_visible('#btnImporRingkas')
@@ -177,21 +178,33 @@ with Server() as server, sync_playwright() as p:
         server.sql("INSERT INTO penanganan (vid,plat,tahap,tanggal,pic,catatan,dibuat,oleh,oleh_id) SELECT MD5(n),CONCAT('B ',2000+n,' KTR'),t,'2026-01-20','Contoh PIC',IF(t='bayar','Bukti contoh',''),UNIX_TIMESTAMP()*1000+n,'Uji',1 FROM (SELECT 14 n,'konfirmasi' t UNION SELECT 21,'konfirmasi' UNION SELECT 28,'bayar' UNION SELECT 35,'selesai') x")
         a.reload(); a.click('#tabRingkasan'); a.wait_for_timeout(500)
         a.screenshot(path=str(ROOT / 'docs/gambar/9-ringkasan.png'), full_page=True)
-        a.set_viewport_size({'width': 390, 'height': 800}); a.screenshot(path=str(TMP.parent / 'sempit.png'), full_page=True)
+        a.set_viewport_size({'width': 390, 'height': 800}); a.click('#btnMenu'); a.wait_for_timeout(300); a.screenshot(path=str(TMP.parent / 'menu.png')); a.click('#tabRingkasan'); a.wait_for_timeout(300); a.screenshot(path=str(TMP.parent / 'sempit.png'), full_page=True)
         cocok(a.evaluate('document.documentElement.scrollWidth'), 390)
         a.set_viewport_size({'width': 1280, 'height': 720})
         a.emulate_media(media='print'); a.pdf(path=str(TMP.parent / 'cetak.pdf'), format='A4'); a.emulate_media(media='screen')
         a.click('#tabKendaraan')
 
-    # Pengguna, lalu keluar
-    a.click('#btnPengguna')
-    for k, v in dict(nama='Citra', akun='citra', sandi='sandi-citra-1').items(): a.fill(f'#dlgPengguna [name={k}]', v)
-    a.click('#dlgPengguna .utama'); a.wait_for_selector('.orang >> text=citra, anggota'); foto(a, '7-pengguna.png')
-    a.click('#dlgPengguna [data-tutup]')
+    # Pengguna dan hak akses, lalu keluar
+    a.click('#tabPengguna'); a.wait_for_selector('#daftarPengguna >> text=Admin Uji (Anda)')
+    for k, v in dict(nama='Citra', akun='citra', sandi='sandi-citra-1').items(): a.fill(f'#formPengguna [name={k}]', v)
+    a.click('#formPengguna .utama'); a.wait_for_selector('#daftarPengguna select'); cocok(a.input_value('#daftarPengguna select'), 'anggota')
+    a.wait_for_timeout(300); foto(a, '7-pengguna.png'); cocok(a.input_value('#formPengguna [name=peran]'), 'anggota')
+    a.click('#tabPeran'); a.wait_for_selector('#matriks >> text=Pemantau')
+    a.fill('#formPeran [name=nama]', 'Petugas'); a.select_option('#formPeran [name=salin]', label='Pemantau'); a.click('#formPeran .utama')
+    a.wait_for_selector('#matriks >> text=Petugas'); a.check('[aria-label="Catat tindak lanjut tilang untuk Petugas"]'); a.uncheck('[aria-label="Ringkasan untuk Petugas"]')
+    assert a.is_disabled('[aria-label="Pengguna untuk Admin"]')
+    a.click('#btnSimpanPeran'); a.wait_for_selector('text=Hak akses disimpan'); assert a.is_checked('[aria-label="Catat tindak lanjut tilang untuk Petugas"]')
+    a.set_viewport_size({'width': 1280, 'height': 960}); a.evaluate('scrollTo(0, 0)'); a.wait_for_timeout(200); foto(a, '11-hak-akses.png'); a.set_viewport_size({'width': 1280, 'height': 720})
+    a.click('#tabPengguna'); a.select_option('#daftarPengguna select', label='Petugas'); a.wait_for_selector('text=Peran Citra diubah')
     a.click('#btnAkun'); a.click('#btnKeluar'); a.wait_for_url('**/masuk.html'); foto(a, '8-masuk.png')
     cocok(sw.evaluate('chrome.action.getBadgeText({})'), '!')
     a.fill('[name=akun]', 'citra'); a.fill('[name=sandi]', 'sandi-citra-1'); a.click('button.utama')
-    a.wait_for_selector('#judulRingkas'); assert not a.is_visible('#btnPengguna') and not a.is_visible('#btnSetelan')
+    # Petugas: hanya halaman Kendaraan, tanpa tombol yang bukan haknya
+    a.wait_for_selector('#isi tr'); cocok(a.locator('.samping nav button:visible').all_inner_texts(), ['Kendaraan'])
+    for x in ('#btnTambah', '#btnImpor', '#btnMulai', '#pasang', '#semua', '#isi >> text=Ubah'): assert not a.is_visible(x), x
+    assert a.locator('#isi >> text=Tindak lanjut').count() and a.locator('#isi input:enabled:visible').count() == 0
+    a.goto(f'{server.url}#hak-akses'); a.wait_for_timeout(300); cocok(a.inner_text('#judulHlm'), 'Kendaraan')
+    foto(a, '12-petugas.png')
     cocok(galat, [])
     c.close()
 shutil.rmtree(TMP, ignore_errors=True)
