@@ -179,7 +179,7 @@ with Server() as server, sync_playwright() as p:
     server.sql("INSERT INTO riwayat (vid,plat,at,status,info,oleh) SELECT MD5(k.seq),'B',UNIX_TIMESTAMP()*1000-b.seq*2592000000,IF((k.seq+b.seq)%7=0 OR (k.seq%7=0 AND b.seq<k.seq/7),'tilang','aman'),'','Uji' FROM seq_1_to_36 k JOIN seq_0_to_5 b WHERE k.seq > b.seq*5")
     server.sql("INSERT INTO penanganan (vid,plat,tahap,tanggal,pic,catatan,dibuat,oleh,oleh_id) SELECT MD5(n),CONCAT('B ',2000+n,' KTR'),t,'2026-01-20','Contoh PIC',IF(t='bayar','Bukti contoh',''),UNIX_TIMESTAMP()*1000+n,'Uji',1 FROM (SELECT 14 n,'konfirmasi' t UNION SELECT 21,'konfirmasi' UNION SELECT 28,'bayar' UNION SELECT 35,'selesai') x")
     a.reload(); a.click('#tabRingkasan'); a.wait_for_timeout(500)
-    a.screenshot(path=str(ROOT / 'docs/gambar/9-ringkasan.png'), full_page=True)
+    if GAMBAR: a.screenshot(path=str(ROOT / 'docs/gambar/9-ringkasan.png'), full_page=True)
     a.click('#tabEksekutif'); a.wait_for_timeout(200); foto(a, '13-ringkasan-eksekutif.png'); a.click('#tabRingkasan')
     a.set_viewport_size({'width': 390, 'height': 800}); a.click('#btnMenu'); a.wait_for_timeout(300); a.screenshot(path=str(TMP.parent / 'menu.png')); a.click('#tabRingkasan'); a.wait_for_timeout(300); a.screenshot(path=str(TMP.parent / 'sempit.png'), full_page=True)
     cocok(a.evaluate('document.documentElement.scrollWidth'), 390)
