@@ -174,18 +174,18 @@ with Server() as server, sync_playwright() as p:
     cocok(sw.evaluate('chrome.action.getBadgeText({})'), '3')
 
     # Ringkasan dengan riwayat beberapa bulan, layar lebar, sempit, dan cetak
-    if GAMBAR:
-        server.sql("INSERT INTO kendaraan (id,plat,rangka,mesin,kendaraan,pemilik,catatan,status,lastCheck,info,dibuat) SELECT MD5(seq),CONCAT('B ',2000+seq,' KTR'),'AAAAA','BBBBB','Contoh unit',CONCAT('Pemegang ',seq),'',IF(seq%7=0,'tilang',IF(seq%11=0,'belum','aman')),IF(seq%11=0 AND seq%7,NULL,UNIX_TIMESTAMP()*1000-seq*1800000),'',0 FROM seq_1_to_36")
-        server.sql("INSERT INTO riwayat (vid,plat,at,status,info,oleh) SELECT MD5(k.seq),'B',UNIX_TIMESTAMP()*1000-b.seq*2592000000,IF((k.seq+b.seq)%7=0 OR (k.seq%7=0 AND b.seq<k.seq/7),'tilang','aman'),'','Uji' FROM seq_1_to_36 k JOIN seq_0_to_5 b WHERE k.seq > b.seq*5")
-        server.sql("INSERT INTO penanganan (vid,plat,tahap,tanggal,pic,catatan,dibuat,oleh,oleh_id) SELECT MD5(n),CONCAT('B ',2000+n,' KTR'),t,'2026-01-20','Contoh PIC',IF(t='bayar','Bukti contoh',''),UNIX_TIMESTAMP()*1000+n,'Uji',1 FROM (SELECT 14 n,'konfirmasi' t UNION SELECT 21,'konfirmasi' UNION SELECT 28,'bayar' UNION SELECT 35,'selesai') x")
-        a.reload(); a.click('#tabRingkasan'); a.wait_for_timeout(500)
-        a.screenshot(path=str(ROOT / 'docs/gambar/9-ringkasan.png'), full_page=True)
-        a.click('#tabEksekutif'); a.wait_for_timeout(200); foto(a, '13-ringkasan-eksekutif.png'); a.click('#tabRingkasan')
-        a.set_viewport_size({'width': 390, 'height': 800}); a.click('#btnMenu'); a.wait_for_timeout(300); a.screenshot(path=str(TMP.parent / 'menu.png')); a.click('#tabRingkasan'); a.wait_for_timeout(300); a.screenshot(path=str(TMP.parent / 'sempit.png'), full_page=True)
-        cocok(a.evaluate('document.documentElement.scrollWidth'), 390)
-        a.set_viewport_size({'width': 1280, 'height': 720})
-        a.emulate_media(media='print'); a.pdf(path=str(TMP.parent / 'cetak.pdf'), format='A4'); a.emulate_media(media='screen')
-        a.click('#tabKendaraan')
+    # Data contoh: 36 kendaraan dengan riwayat dan tindak lanjut
+    server.sql("INSERT INTO kendaraan (id,plat,rangka,mesin,kendaraan,pemilik,catatan,status,lastCheck,info,dibuat) SELECT MD5(seq),CONCAT('B ',2000+seq,' KTR'),'AAAAA','BBBBB','Contoh unit',CONCAT('Pemegang ',seq),'',IF(seq%7=0,'tilang',IF(seq%11=0,'belum','aman')),IF(seq%11=0 AND seq%7,NULL,UNIX_TIMESTAMP()*1000-seq*1800000),'',0 FROM seq_1_to_36")
+    server.sql("INSERT INTO riwayat (vid,plat,at,status,info,oleh) SELECT MD5(k.seq),'B',UNIX_TIMESTAMP()*1000-b.seq*2592000000,IF((k.seq+b.seq)%7=0 OR (k.seq%7=0 AND b.seq<k.seq/7),'tilang','aman'),'','Uji' FROM seq_1_to_36 k JOIN seq_0_to_5 b WHERE k.seq > b.seq*5")
+    server.sql("INSERT INTO penanganan (vid,plat,tahap,tanggal,pic,catatan,dibuat,oleh,oleh_id) SELECT MD5(n),CONCAT('B ',2000+n,' KTR'),t,'2026-01-20','Contoh PIC',IF(t='bayar','Bukti contoh',''),UNIX_TIMESTAMP()*1000+n,'Uji',1 FROM (SELECT 14 n,'konfirmasi' t UNION SELECT 21,'konfirmasi' UNION SELECT 28,'bayar' UNION SELECT 35,'selesai') x")
+    a.reload(); a.click('#tabRingkasan'); a.wait_for_timeout(500)
+    a.screenshot(path=str(ROOT / 'docs/gambar/9-ringkasan.png'), full_page=True)
+    a.click('#tabEksekutif'); a.wait_for_timeout(200); foto(a, '13-ringkasan-eksekutif.png'); a.click('#tabRingkasan')
+    a.set_viewport_size({'width': 390, 'height': 800}); a.click('#btnMenu'); a.wait_for_timeout(300); a.screenshot(path=str(TMP.parent / 'menu.png')); a.click('#tabRingkasan'); a.wait_for_timeout(300); a.screenshot(path=str(TMP.parent / 'sempit.png'), full_page=True)
+    cocok(a.evaluate('document.documentElement.scrollWidth'), 390)
+    a.set_viewport_size({'width': 1280, 'height': 720})
+    a.emulate_media(media='print'); a.pdf(path=str(TMP.parent / 'cetak.pdf'), format='A4'); a.emulate_media(media='screen')
+    a.click('#tabKendaraan')
 
     # Laporan: cari, saring, lalu ekspor persis yang tersaring
     a.click('#tabLaporan'); a.wait_for_selector('#ketLaporan >> text=40 data')
@@ -200,6 +200,10 @@ with Server() as server, sync_playwright() as p:
     a.select_option('#formLaporan [name=status]', 'tilang'); a.wait_for_timeout(200); foto(a, '15-laporan.png')
     cocok(a.locator('#tabelLaporan tbody .st:not(.tilang)').count(), 0)
     a.select_option('#formLaporan [name=status]', '')
+    # Berkas pustaka tercegat halaman anti-bot: ada pesan, dan percobaan kedua berhasil
+    cegat = lambda r: r.fulfill(status=200, content_type='text/html', body='<html>One moment</html>')
+    a.route('**/lib/jspdf*.js', cegat); a.click('#btnLapPdf'); a.wait_for_selector('text=Pembuat PDF gagal dimuat'); a.unroute('**/lib/jspdf*.js', cegat)
+    galat.clear()
     with a.expect_download() as info: a.click('#btnLapPdf')
     info.value.save_as(TMP.parent / 'laporan.pdf'); assert (TMP.parent / 'laporan.pdf').read_bytes()[:5] == b'%PDF-' and info.value.suggested_filename.startswith('laporan-riwayat-2026-01-01')
     a.set_viewport_size({'width': 390, 'height': 800}); a.wait_for_timeout(200); cocok(a.evaluate('document.documentElement.scrollWidth'), 390); a.screenshot(path=TMP.parent / 'lap-hp.png'); a.set_viewport_size({'width': 1280, 'height': 720})

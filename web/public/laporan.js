@@ -94,9 +94,18 @@ const muatSkrip = (src) => new Promise((beres, gagal) => {
   const s = el('script'); s.src = src; s.onload = beres; s.onerror = () => { s.remove(); gagal(new Error(src)); };
   document.head.append(s);
 });
-let pustakaPdf = null;
-const siapkanPdf = () => (pustakaPdf ??= muatSkrip('lib/jspdf-4.2.1.umd.min.js').then(() => muatSkrip('lib/jspdf-autotable-5.0.9.min.js'))
-  .catch((e) => { pustakaPdf = null; throw e; }));
+// Hosting kadang membalas halaman anti-bot sebagai isi berkas dan browser menyimpannya 30 hari,
+// jadi isinya diperiksa dan percobaan berikutnya memakai alamat baru
+let ulangPdf = '';
+async function siapkanPdf() {
+  const siap = () => !!window.jspdf?.jsPDF.API.autoTable;
+  if (siap()) return;
+  try {
+    if (!window.jspdf) await muatSkrip(`lib/jspdf-4.2.1.umd.min.js${ulangPdf}`);
+    await muatSkrip(`lib/jspdf-autotable-5.0.9.min.js${ulangPdf}`);
+  } catch { /* diperiksa di bawah */ }
+  if (!siap()) { ulangPdf = `?ulang=${Date.now()}`; throw new Error('pustaka PDF'); }
+}
 $('#btnLapPdf').onclick = async () => {
   const b = $('#btnLapPdf'); b.disabled = true;
   try { await siapkanPdf(); } catch { b.disabled = false; return pesan('Pembuat PDF gagal dimuat. Periksa koneksi, lalu coba lagi.'); }
