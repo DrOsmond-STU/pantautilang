@@ -25,7 +25,7 @@ Form "Cek Data" dilindungi Cloudflare Turnstile ("Verifikasi bahwa Anda adalah m
 | `web/src/surat.php` | Notifikasi email: isi surat dan `putaranSurat()` |
 | `web/src/kirim.php` | Dijalankan cron hosting tiap 10 menit untuk mengirim email |
 | `web/src/contoh.php` | Data contoh yang diisi dan dihapus Admin di Pengaturan aplikasi |
-| `web/src/isi_contoh.php` | Mengisi data contoh dari baris perintah server |
+| `web/src/isi_contoh.php` | Mengisi data contoh dari baris perintah server; dengan berkas hash juga membuka akun demo (`AKUN_DEMO`) |
 | `web/config.contoh.php` | Contoh pengaturan server |
 | `web/public/tema/` | Huruf dan gambar tema beserta lisensinya (Soft UI Dashboard, MIT). Jangan hapus `LISENSI.txt` |
 | `web/public/lib/xlsx.full.min.js` | SheetJS 0.20.3 dari paket npm `@e965/xlsx`. Jangan ganti dengan `xlsx` 0.18.5 di npm yang sudah usang |
@@ -72,7 +72,7 @@ Waktu dalam milidetik. Status: `belum`, `aman`, `tilang`, `beda` (data tidak coc
 - Tindak lanjut tilang (`penanganan`) tidak mengubah `status`; `kondisi()` di `common.js` menggabungkan keduanya. Konfirmasi berlaku selama rentetan tilang yang sama. Bayar atau selesai berlaku sampai pengecekan berikutnya: bila masih `tilang`, kendaraan kembali ke "Ada tilang". Catatan orang lain hanya bisa dihapus dengan hak `hapus_tangani`.
 - Email: riwayat dan penanganan dengan id sesudah `suratRiwayat` dan `suratTangani` dikumpulkan jadi satu surat; tanda itu baru digeser setelah surat diterima server email. Hanya perubahan menjadi `tilang` yang diberitahukan. Nomor rangka, mesin, dan teks hasil tidak dikirim lewat email.
 - Laporan (`laporan` di `aksi.php`) tidak memuat nomor rangka, mesin, dan teks hasil. Batas tanggal memakai WIB. Yang diekspor sama dengan yang tersaring di layar.
-- Data contoh ditandai id kendaraan berawalan `contoh`, sandi pengguna `!contoh`, dan kode peran `contoh1`/`contoh2`. Tidak boleh masuk antrean ETLE atau email (`BUKAN_CONTOH`), dan akunnya tidak bisa dipakai masuk.
+- Data contoh ditandai id kendaraan berawalan `contoh`, sandi pengguna `!contoh`, dan kode peran `contoh1`/`contoh2`. Tidak boleh masuk antrean ETLE atau email (`BUKAN_CONTOH`), dan akunnya tidak bisa dipakai masuk kecuali akun demo yang dibuka lewat `isi_contoh.php`. Sandi akun demo tidak boleh masuk git.
 - Kalimat ringkasan eksekutif disusun dari angka yang tercatat. Jangan menambahkan dugaan, misalnya nilai denda.
 - Impor memperbarui plat yang sudah ada. Sel keterangan yang kosong tidak menghapus isi lama.
 - Nol di depan pada sel Excel atau CSV harus dipertahankan (`teksSel()` dan `raw: true`).

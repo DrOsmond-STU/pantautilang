@@ -1,6 +1,7 @@
 <?php
 // Data contoh untuk mencoba semua menu. Ditandai lewat id kendaraan berawalan "contoh" (id asli selalu heksadesimal),
 // sandi pengguna "!contoh" (bukan hash, jadi tidak pernah bisa dipakai masuk), dan kode peran berawalan "contoh".
+// Kecuali empat akun demo di bawah, yang bisa dibuka lewat bukaDemo() supaya klien bisa mencoba.
 // Data contoh tidak pernah masuk antrean cek ke ETLE dan tidak ikut dikirim lewat email.
 declare(strict_types=1);
 
@@ -9,9 +10,23 @@ const PERAN_CONTOH = [
     'contoh1' => ['Petugas lapangan (contoh)', ['lihat_kendaraan', 'cek', 'tangani']],
     'contoh2' => ['Pimpinan (contoh)', ['lihat_ringkasan', 'lihat_eksekutif', 'lihat_laporan']],
 ];
+// Akun demo dan perannya. Tidak ada Admin, supaya klien tidak bisa mengubah akun atau pengaturan.
+const AKUN_DEMO = ['contoh-bayu' => 'anggota', 'contoh-rina' => 'contoh1', 'contoh-sari' => 'contoh2', 'contoh-dodi' => 'pemantau'];
+const PILIH_CONTOH = "(sandi = '!contoh' OR akun IN ('contoh-bayu', 'contoh-rina', 'contoh-sari', 'contoh-dodi'))";
+
+/** Memasang hash bcrypt per akun demo. Mengembalikan jumlah akun yang dibuka. */
+function bukaDemo(array $hash): int {
+    $n = 0;
+    foreach (AKUN_DEMO as $akun => $peran) {
+        if (!str_starts_with((string) ($hash[$akun] ?? ''), '$2y$')) continue;
+        $n += (int) (bool) q('SELECT 1 FROM pengguna WHERE akun = ?', [$akun])->fetch();
+        q('UPDATE pengguna SET sandi = ?, peran = ?, aktif = 1 WHERE akun = ?', [$hash[$akun], $peran, $akun]);
+    }
+    return $n;
+}
 
 function adaContoh(): bool {
-    return (bool) q("SELECT 1 FROM kendaraan WHERE id LIKE 'contoh%' UNION SELECT 1 FROM pengguna WHERE sandi = '!contoh' LIMIT 1")->fetch();
+    return (bool) q("SELECT 1 FROM kendaraan WHERE id LIKE 'contoh%' UNION SELECT 1 FROM pengguna WHERE " . PILIH_CONTOH . ' LIMIT 1')->fetch();
 }
 
 function isiContoh(): void {
@@ -54,7 +69,8 @@ function isiContoh(): void {
 function hapusContoh(): void {
     foreach (['riwayat', 'penanganan'] as $t) q("DELETE FROM $t WHERE vid LIKE 'contoh%'");
     q("DELETE FROM kendaraan WHERE id LIKE 'contoh%'");
-    q("DELETE FROM pengguna WHERE sandi = '!contoh'");
+    q('DELETE FROM sesi WHERE pengguna_id IN (SELECT id FROM pengguna WHERE ' . PILIH_CONTOH . ')');
+    q('DELETE FROM pengguna WHERE ' . PILIH_CONTOH);
     // Peran contoh yang terlanjur dipakai pengguna asli tidak dihapus
     q("DELETE FROM peran WHERE kode IN ('contoh1', 'contoh2') AND kode NOT IN (SELECT peran FROM pengguna)");
 }

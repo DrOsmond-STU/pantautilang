@@ -200,7 +200,19 @@ with Server() as s:
     for awalan in ('baru diisi', 'sudah ada'):
         r = subprocess.run(['php', str(ROOT / 'web/src/isi_contoh.php')], env={**os.environ, 'TILANG_CONFIG': str(s.tmp / 'k.php')}, capture_output=True, text=True)
         assert r.returncode == 0 and r.stdout.startswith(awalan + ': kendaraan contoh 30,'), r.stdout + r.stderr
-    cocok(a('contoh_hapus'), {'ok': True})
+    # Akun demo untuk klien: bisa masuk sesuai perannya, dan ikut terhapus
+    hash = subprocess.run(['php', '-r', "echo password_hash('demo-klien-1', PASSWORD_BCRYPT);"], capture_output=True, text=True).stdout
+    akun = ['contoh-bayu', 'contoh-rina', 'contoh-sari', 'contoh-dodi']; import json
+    (s.tmp / 'demo.json').write_text(json.dumps({**{k: hash for k in akun}, 'admin': hash}))
+    r = subprocess.run(['php', str(ROOT / 'web/src/isi_contoh.php'), str(s.tmp / 'demo.json')], env={**os.environ, 'TILANG_CONFIG': str(s.tmp / 'k.php')}, capture_output=True, text=True)
+    assert r.returncode == 0 and 'akun demo dibuka 4' in r.stdout, r.stdout + r.stderr
+    klien = [Klien(s.url) for _ in akun]
+    for k, n in zip(klien, akun): assert 'error' not in k('masuk', akun=n, sandi='demo-klien-1')
+    assert 'salah' in Klien(s.url)('masuk', akun='admin', sandi='demo-klien-1')['error']
+    cocok(['error' in k(t, jenis='kendaraan') for k in klien for t in ('laporan', 'antrean', 'pengguna', 'aplikasi')],
+          [False, False, True, True, True, False, True, True, False, True, True, True, True, True, True, True])  # Pemantau sudah dipersempit di atas
+    cocok(a('contoh_hapus'), {'ok': True}); assert 'error' in klien[0]('data') and 'salah' in Klien(s.url)('masuk', akun='contoh-bayu', sandi='demo-klien-1')['error']
+    s.sql('DELETE FROM gagal_masuk')
 
     # Unduh ekstensi hanya setelah masuk
     unduh = lambda c: urllib.request.urlopen(urllib.request.Request(s.url + 'ekstensi.php', headers={'Cookie': c})).read()
