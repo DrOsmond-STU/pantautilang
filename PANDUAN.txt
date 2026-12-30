@@ -24,5 +24,10 @@ MENGECEK
 2. Form di etle-pmj.id terisi otomatis. Centang verifikasi, tekan "Cek Data".
 3. Baca hasilnya, lalu pilih status di panel kanan bawah. Aplikasi lanjut ke kendaraan berikutnya.
 
+MENCATAT PENYELESAIAN TILANG
+1. Klik "Tindak lanjut" pada kendaraan yang ada tilangnya.
+2. Pilih Dikonfirmasi, Dibayar, atau Diselesaikan tanpa pembayaran. Isi tanggal dan PIC.
+3. Catatannya tampil di tab Ringkasan dan bisa diekspor ke Excel.
+
 Data kendaraan terlihat oleh semua pengguna yang punya akun.
 Aplikasi ini bukan milik kepolisian. Hasil resmi ada di https://etle-pmj.id

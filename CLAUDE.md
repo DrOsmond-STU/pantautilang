@@ -39,6 +39,7 @@ Di MySQL (skema lengkap di `skema()`):
 ```
 kendaraan:   id, plat, rangka, mesin, kendaraan, pemilik, catatan, aktif, status, lastCheck, info, dibuat
 riwayat:     vid, plat, at, status, info, oleh
+penanganan:  vid, plat, tahap konfirmasi|bayar|selesai, tanggal, pic, catatan, dibuat, oleh, oleh_id
 setelan:     ingatMenit 30, ulangMenit 1440, notifikasi 1     // berlaku untuk semua pengguna
 pengguna:    akun, nama, sandi (bcrypt), peran admin|anggota, aktif
 sesi:        token (hash SHA-256), pengguna_id, sampai
@@ -60,6 +61,7 @@ Waktu dalam milidetik. Status: `belum`, `aman`, `tilang`, `beda` (data tidak coc
 - Kendaraan perlu dicek bila `aktif`, bukan `beda`, dan belum pernah dicek atau hasilnya lebih tua dari `ulangMenit`.
 - Mengubah plat, rangka, atau mesin mengembalikan status ke `belum`.
 - Ringkasan: "tercatat sejak" adalah awal rentetan hasil `tilang` terakhir di riwayat; hasil `beda` di tengah tidak memutusnya. "Hasil terkini" adalah kendaraan aktif berstatus `aman` atau `tilang` yang belum jatuh tempo. Batas bulan memakai WIB. Hitungan riwayat ada di `ringkasan()` (`aksi.php`).
+- Tindak lanjut tilang (`penanganan`) tidak mengubah `status`; `kondisi()` di `common.js` menggabungkan keduanya. Konfirmasi berlaku selama rentetan tilang yang sama. Bayar atau selesai berlaku sampai pengecekan berikutnya: bila masih `tilang`, kendaraan kembali ke "Ada tilang". Hanya pencatat dan admin yang bisa menghapus catatan.
 - Kalimat ringkasan eksekutif disusun dari angka yang tercatat. Jangan menambahkan dugaan, misalnya nilai denda.
 - Impor memperbarui plat yang sudah ada. Sel keterangan yang kosong tidak menghapus isi lama.
 - Nol di depan pada sel Excel atau CSV harus dipertahankan (`teksSel()` dan `raw: true`).
@@ -85,6 +87,7 @@ Waktu dalam milidetik. Status: `belum`, `aman`, `tilang`, `beda` (data tidak coc
 - Kolom form dicari lewat teks label, karena ada dua kolom "Nomor polisi" di halaman. Ambil yang satu form dengan nomor rangka.
 - Pindah ke `https://etle-pmj.id/` tanpa `#hash` dan jangan pakai `reload()`, supaya form tidak terkirim ulang.
 - Setelah mengubah `.js` atau `.css` di `web/public`, jalankan `python tests/versi.py`. Hosting memaksa browser menyimpan berkas statis 30 hari, jadi pembaruan hanya terambil bila `?v=` di HTML berubah. `test_api.py` gagal bila versinya basi.
+- Bila mengubah `skema()`, naikkan `VERSI_SKEMA` di `inti.php`. Database lama dilengkapi otomatis saat permintaan pertama; `CREATE TABLE IF NOT EXISTS` tidak menambah kolom, jadi kolom baru perlu `ALTER TABLE`.
 - Sandi database tidak boleh masuk git.
 
 ## Belum terverifikasi

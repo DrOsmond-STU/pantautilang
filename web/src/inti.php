@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 const STATUS_HASIL = ['aman', 'tilang', 'beda'];
 const SETELAN_AWAL = ['ingatMenit' => 30, 'ulangMenit' => 1440, 'notifikasi' => true];
+const TAHAP = ['konfirmasi', 'bayar', 'selesai'];
+const VERSI_SKEMA = '2'; // naikkan setiap kali skema() berubah
 const UMUR_SESI = 30 * 86400;
 
 class Galat extends Exception {}
@@ -50,8 +52,18 @@ function skema(): void {
         "CREATE TABLE IF NOT EXISTS riwayat (
             id INT AUTO_INCREMENT PRIMARY KEY, vid CHAR(32) NOT NULL, plat VARCHAR(12) NOT NULL, at BIGINT NOT NULL,
             status VARCHAR(10) NOT NULL, info TEXT NOT NULL, oleh VARCHAR(100) NOT NULL, INDEX (vid, at))",
+        "CREATE TABLE IF NOT EXISTS penanganan (
+            id INT AUTO_INCREMENT PRIMARY KEY, vid CHAR(32) NOT NULL, plat VARCHAR(12) NOT NULL, tahap VARCHAR(10) NOT NULL,
+            tanggal DATE NOT NULL, pic VARCHAR(100) NOT NULL, catatan VARCHAR(200) NOT NULL,
+            dibuat BIGINT NOT NULL, oleh VARCHAR(100) NOT NULL, oleh_id INT NOT NULL, INDEX (vid))",
         "CREATE TABLE IF NOT EXISTS setelan (kunci VARCHAR(30) PRIMARY KEY, nilai VARCHAR(100) NOT NULL)",
     ] as $sql) db()->exec($sql . ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    q("REPLACE INTO setelan (kunci, nilai) VALUES ('versi_skema', ?)", [VERSI_SKEMA]);
+}
+
+// Database yang dibuat versi lama dilengkapi sendiri saat pertama kali dipakai
+function perbaruiSkema(): void {
+    if (q("SELECT nilai FROM setelan WHERE kunci = 'versi_skema'")->fetchColumn() !== VERSI_SKEMA) skema();
 }
 
 function mdetik(): int { return (int) floor(microtime(true) * 1000); }
@@ -105,6 +117,14 @@ function validasi(array $v): array {
     }
     foreach (['kendaraan', 'pemilik', 'catatan'] as $k) $d[$k] = teks($v[$k] ?? '');
     return $d;
+}
+
+// Tanggal kejadian (YYYY-MM-DD), tidak boleh lewat dari hari ini menurut WIB
+function tanggal(mixed $s): string {
+    $s = teks($s, 11);
+    if (!preg_match('/^(20\d\d)-(\d\d)-(\d\d)$/D', $s, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) throw new Galat('Isi tanggal dengan benar.');
+    if ($s > (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d')) throw new Galat('Tanggal tidak boleh lewat dari hari ini.');
+    return $s;
 }
 
 function setelan(): array {

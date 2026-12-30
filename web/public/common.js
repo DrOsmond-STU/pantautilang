@@ -12,6 +12,20 @@ const STATUS = {
   beda: 'Data tidak cocok'
 };
 
+// Tindakan atas tilang yang dicatat pengguna. "bayar" dan "selesai" sama-sama menutup tilang.
+const TAHAP = { konfirmasi: 'Dikonfirmasi', bayar: 'Dibayar', selesai: 'Diselesaikan tanpa pembayaran' };
+const KONDISI = {
+  tilang: 'Ada tilang', konfirmasi: 'Tilang dikonfirmasi', selesai: 'Tilang diselesaikan',
+  aman: STATUS.aman, beda: STATUS.beda, belum: STATUS.belum
+};
+// Status hasil cek digabung dengan tindakan terakhir. Konfirmasi berlaku selama rentetan tilang yang sama;
+// penyelesaian hanya berlaku sampai pengecekan berikutnya, supaya tilang yang muncul lagi tetap terlihat.
+function kondisi(v, terakhir, sejak) {
+  if (v.status !== 'tilang' || !terakhir) return v.status;
+  if (terakhir.tahap === 'konfirmasi') return terakhir.dibuat >= (sejak || v.lastCheck) ? 'konfirmasi' : 'tilang';
+  return terakhir.dibuat >= v.lastCheck ? 'selesai' : 'tilang';
+}
+
 const bersih = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 // "b1234abc" -> "B 1234 ABC"; null bila bukan format nomor polisi

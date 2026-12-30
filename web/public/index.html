@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pantau Tilang Kendaraan</title>
 <link rel="icon" href="icons/32.png">
-<link rel="stylesheet" href="app.css?v=c43aeb775d">
+<link rel="stylesheet" href="app.css?v=cece8059d1">
 </head>
 <body>
 <div class="pita">
@@ -52,7 +52,7 @@
     <div class="grafik">
       <section class="panel">
         <h2>Status kendaraan</h2>
-        <p class="redup">Jumlah kendaraan menurut hasil terakhir</p>
+        <p class="redup">Jumlah kendaraan menurut hasil dan tindak lanjut terakhir</p>
         <div id="grafikStatus"></div>
       </section>
       <section class="panel">
@@ -66,13 +66,22 @@
       </section>
     </div>
     <section class="panel">
-      <h2>Kendaraan dengan tilang</h2>
+      <h2>Tilang yang belum selesai</h2>
       <p class="redup" id="ketTilang"></p>
       <div class="tabel" id="tabelTilang"><table>
-        <thead><tr><th>Nomor polisi</th><th>Kendaraan</th><th>Tercatat sejak</th><th>Terakhir dicek</th><th class="layar"><span class="sr">Tindakan</span></th></tr></thead>
+        <thead><tr><th>Nomor polisi</th><th>Kendaraan</th><th>Status</th><th>Tercatat sejak</th><th>Terakhir dicek</th><th class="layar"><span class="sr">Tindakan</span></th></tr></thead>
         <tbody id="daftarTilang"></tbody>
       </table></div>
       <button id="semuaTilang" class="layar"></button>
+    </section>
+    <section class="panel">
+      <div class="atas"><h2>Konfirmasi dan penyelesaian tilang</h2><button id="btnEksporPenanganan" class="layar">Ekspor Excel</button></div>
+      <p class="redup" id="ketPenanganan"></p>
+      <div class="tabel" id="tabelPenanganan"><table>
+        <thead><tr><th>Nomor polisi</th><th>Kendaraan</th><th>Tindakan</th><th>Tanggal</th><th>PIC</th><th>Catatan</th><th class="layar"><span class="sr">Hapus</span></th></tr></thead>
+        <tbody id="daftarPenanganan"></tbody>
+      </table></div>
+      <button id="semuaPenanganan" class="layar"></button>
     </section>
   </div>
 
@@ -139,10 +148,24 @@
   <menu><button type="button" data-tutup>Batal</button><button class="utama">Simpan</button></menu>
 </form></dialog>
 
+<dialog id="dlgTangani"><form method="dialog">
+  <h2 id="judulTangani"></h2>
+  <label>Tindakan <select name="tahap"><option value="konfirmasi">Dikonfirmasi</option><option value="bayar">Dibayar</option><option value="selesai">Diselesaikan tanpa pembayaran</option></select></label>
+  <div class="dua">
+    <label>Tanggal <input name="tanggal" type="date" min="2000-01-01" required></label>
+    <label>PIC yang melakukan <input name="pic" list="daftarPic" maxlength="100" autocomplete="off" required></label>
+  </div>
+  <datalist id="daftarPic"></datalist>
+  <label>Catatan <input name="catatan" maxlength="200" placeholder="Misalnya nomor bukti bayar" autocomplete="off"></label>
+  <p class="redup">Bila pengecekan berikutnya masih menunjukkan tilang, kendaraan muncul lagi sebagai "Ada tilang".</p>
+  <p class="galat" role="alert"></p>
+  <menu><button type="button" data-tutup>Batal</button><button class="utama">Simpan</button></menu>
+</form></dialog>
+
 <dialog id="dlgRiwayat"><form method="dialog">
   <h2 id="judulRiwayat"></h2>
   <div id="riwayat"></div>
-  <menu><button>Tutup</button></menu>
+  <menu><button type="button" id="btnTanganiRiwayat">Tindak lanjut tilang</button><button>Tutup</button></menu>
 </form></dialog>
 
 <dialog id="dlgPasang"><form method="dialog">
@@ -184,8 +207,8 @@
 <div id="tip" role="tooltip" hidden></div>
 <div id="pesan" role="status"></div>
 <script src="lib/xlsx.full.min.js?v=cc015130aa"></script>
-<script src="common.js?v=502fd5cd75"></script>
-<script src="app.js?v=84b88ef5e1"></script>
-<script src="ringkasan.js?v=2390cfc828"></script>
+<script src="common.js?v=dd9333253a"></script>
+<script src="app.js?v=17a622db9e"></script>
+<script src="ringkasan.js?v=be3e089ffd"></script>
 </body>
 </html>

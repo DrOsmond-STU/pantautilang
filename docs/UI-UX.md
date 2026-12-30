@@ -34,8 +34,9 @@ Ciri khasnya adalah pelat nomor: putih, huruf tebal, garis tepi gelap. Dipakai u
 | `--merah` | `#b3261e` | Ada tilang, hapus, badge |
 | `--hijau` | `#1b6e43` | Tidak ada tilang |
 | `--kuning` | `#7a5200` | Data tidak cocok, perlu dicek ulang |
+| `--toska` | `#0b7285` | Tilang diselesaikan |
 
-- Merah, hijau, dan kuning hanya untuk status dan tindakan hapus.
+- Biru juga menandai tilang yang sudah dikonfirmasi. Merah, hijau, kuning, dan toska hanya untuk status dan tindakan hapus.
 - Huruf: `system-ui`. Isi 15px, keterangan 13-14px, judul dialog 19px, ringkasan 26px, angka utama 34px. Angka tabel memakai `tabular-nums`.
 - Sudut: tombol 8px, permukaan 12px, dialog 14px. Bayangan hanya pada dialog dan panel.
 - Lebar isi maksimal 1180px. Hanya mode terang.
@@ -47,10 +48,12 @@ Ciri khasnya adalah pelat nomor: putih, huruf tebal, garis tepi gelap. Dipakai u
 Tab pertama yang terbuka setelah masuk, untuk pimpinan yang perlu tahu kondisi tanpa membaca tabel. Semua bagian selalu tampil. Bila belum ada kendaraan, angkanya nol dan ringkasan berisi ajakan Impor Excel. Angka utama berada paling atas.
 
 - **Ringkasan eksekutif:** satu kalimat kesimpulan, lalu Kondisi, Kelengkapan, 30 hari terakhir, dan Tindak lanjut. Bila pengecekan belum lengkap, kesimpulan mengatakannya dan tidak menyebut "aman".
-- **Angka utama:** dipantau, ada tilang, perlu dicek, hasil terkini.
+- **Angka utama:** dipantau, tilang belum selesai, perlu dicek, hasil terkini.
 - **Status kendaraan:** batang mendatar; klik untuk membuka tab Kendaraan dengan saringan itu.
 - **Pengecekan 6 bulan terakhir:** batang bertumpuk, dengan legenda, keterangan saat disorot, dan tabel. Abu-abu `#7b8da3` untuk yang tanpa catatan tilang.
-- **Kendaraan dengan tilang:** 10 catatan terlama.
+- **Tilang yang belum selesai:** 10 catatan terlama, dengan tombol Tindak lanjut.
+- **Konfirmasi dan penyelesaian tilang:** 10 catatan terbaru berisi tindakan, tanggal, PIC, dan catatan; bisa diekspor ke Excel.
+- **Tindak lanjut (`gambar/10-tindak-lanjut.png`):** pilih Dikonfirmasi, Dibayar, atau Diselesaikan tanpa pembayaran, lalu tanggal dan PIC. Juga bisa dibuka dari tab Kendaraan dan dari Riwayat.
 - **Cetak:** hanya isi tab, tanpa tombol dan navigasi.
 
 ### 1. Kendaraan (`gambar/1-dashboard.png`)

@@ -127,11 +127,34 @@ with Server() as server, sync_playwright() as p:
     cocok(a.inner_text('#ringkas'), 'Tidak ada yang perlu dicek sekarang')
 
     a.click('#tabRingkasan'); assert not a.is_visible('#btnImporRingkas')
-    cocok(a.inner_text('#judulRingkas'), '1 dari 4 kendaraan tercatat ada tilang')
+    cocok(a.inner_text('#judulRingkas'), '1 dari 4 kendaraan punya tilang yang belum selesai')
     cocok(a.locator('#angka .besar').all_inner_texts(), ['4', '1', '0', '75%'])
-    cocok(a.locator('#grafikStatus .nilai').all_inner_texts(), ['1', '2', '1', '0'])
+    cocok(a.locator('#grafikStatus .nilai').all_inner_texts(), ['1', '0', '0', '2', '1', '0'])
     cocok(a.locator('#grafikBulan .nilai').all_inner_texts()[-1], '4')
     a.hover('#grafikBulan .kolom:last-child'); assert '4 kendaraan dicek, 1 ada tilang' in a.inner_text('#tip')
+    # Tindak lanjut: konfirmasi, lalu bayar dengan tanggal dan PIC
+    status = lambda: a.locator('#grafikStatus .nilai').all_inner_texts()
+    def tangani(tahap, pic, letak='#daftarTilang'):
+        a.click(f'{letak} >> text=Tindak lanjut'); cocok(a.input_value('#dlgTangani [name=pic]'), 'Admin Uji')
+        a.select_option('[name=tahap]', tahap); a.fill('[name=tanggal]', '2026-01-31'); a.fill('#dlgTangani [name=pic]', pic)
+        if tahap == 'bayar': foto(a, '10-tindak-lanjut.png')
+        a.click('#dlgTangani .utama'); a.wait_for_selector(f'#daftarPenanganan >> text={pic}')
+    tangani('konfirmasi', 'Dewi'); cocok(status(), ['0', '1', '0', '2', '1', '0'])
+    assert 'Dikonfirmasi 31 Jan 2026 oleh Dewi' in a.inner_text('#daftarTilang')
+    tangani('bayar', 'Eko'); cocok(status(), ['0', '0', '1', '2', '1', '0'])
+    cocok(a.inner_text('#judulRingkas'), 'Semua tilang yang tercatat sudah diselesaikan (1 kendaraan)')
+    cocok(a.locator('#daftarPenanganan tr').count(), 2); assert '31 Jan 2026' in a.inner_text('#daftarPenanganan tr:first-child')
+    with a.expect_download() as u: a.click('#btnEksporPenanganan')
+    u.value.save_as(TMP / 'p.xlsx')
+    cocok([r[5] for r in openpyxl.load_workbook(TMP / 'p.xlsx').active.iter_rows(values_only=True)], ['PIC', 'Eko', 'Dewi'])
+    # Pengecekan setelah pembayaran masih tilang: muncul lagi
+    server.sql("UPDATE kendaraan SET lastCheck = UNIX_TIMESTAMP(NOW(3)) * 1000 WHERE status = 'tilang'")
+    a.reload(); a.wait_for_selector('#daftarTilang >> text=Masih tercatat setelah: Dibayar 31 Jan 2026 oleh Eko')
+    cocok(status(), ['1', '0', '0', '2', '1', '0'])
+    a.once('dialog', lambda d: d.accept()); a.click('#daftarPenanganan tr:first-child >> text=Hapus'); a.wait_for_selector('text=Catatan dihapus')
+    a.wait_for_function("document.querySelectorAll('#daftarPenanganan tr').length === 1")
+    a.click('#daftarTilang >> text=Riwayat'); a.wait_for_selector('#riwayat >> text=Tilang dikonfirmasi'); a.click('#dlgRiwayat menu button:last-child')
+    server.sql("DELETE FROM penanganan"); a.reload(); a.wait_for_selector('#ketPenanganan >> text=Belum ada catatan')
     a.click('#grafikStatus .batang:first-child'); cocok(a.locator('#isi tr').count(), 1)
     a.click('#saring button:first-child'); cocok(a.locator('#isi tr').count(), 4)
 
@@ -139,7 +162,7 @@ with Server() as server, sync_playwright() as p:
     cocok(z.input_value('#p'), '')  # tanpa sesi, halaman tidak disentuh
 
     a.click('tr:has-text("B 99 XY") >> text=Riwayat')
-    a.wait_for_selector('#riwayat article'); assert 'oleh Admin Uji' in a.inner_text('#riwayat'); a.click('#dlgRiwayat button')
+    a.wait_for_selector('#riwayat article'); assert 'oleh Admin Uji' in a.inner_text('#riwayat'); a.click('#dlgRiwayat menu button:last-child')
 
     server.sql('UPDATE kendaraan SET lastCheck = lastCheck - 7 * 3600000')
     a.reload(); a.wait_for_selector('#isi tr'); sw.evaluate('segarkan()')
@@ -151,6 +174,7 @@ with Server() as server, sync_playwright() as p:
     if GAMBAR:
         server.sql("INSERT INTO kendaraan (id,plat,rangka,mesin,kendaraan,pemilik,catatan,status,lastCheck,info,dibuat) SELECT MD5(seq),CONCAT('B ',2000+seq,' KTR'),'AAAAA','BBBBB','Contoh unit',CONCAT('Pemegang ',seq),'',IF(seq%7=0,'tilang',IF(seq%11=0,'belum','aman')),IF(seq%11=0 AND seq%7,NULL,UNIX_TIMESTAMP()*1000-seq*1800000),'',0 FROM seq_1_to_36")
         server.sql("INSERT INTO riwayat (vid,plat,at,status,info,oleh) SELECT MD5(k.seq),'B',UNIX_TIMESTAMP()*1000-b.seq*2592000000,IF((k.seq+b.seq)%7=0 OR (k.seq%7=0 AND b.seq<k.seq/7),'tilang','aman'),'','Uji' FROM seq_1_to_36 k JOIN seq_0_to_5 b WHERE k.seq > b.seq*5")
+        server.sql("INSERT INTO penanganan (vid,plat,tahap,tanggal,pic,catatan,dibuat,oleh,oleh_id) SELECT MD5(n),CONCAT('B ',2000+n,' KTR'),t,'2026-01-20','Contoh PIC',IF(t='bayar','Bukti contoh',''),UNIX_TIMESTAMP()*1000+n,'Uji',1 FROM (SELECT 14 n,'konfirmasi' t UNION SELECT 21,'konfirmasi' UNION SELECT 28,'bayar' UNION SELECT 35,'selesai') x")
         a.reload(); a.click('#tabRingkasan'); a.wait_for_timeout(500)
         a.screenshot(path=str(ROOT / 'docs/gambar/9-ringkasan.png'), full_page=True)
         a.set_viewport_size({'width': 390, 'height': 800}); a.screenshot(path=str(TMP.parent / 'sempit.png'), full_page=True)

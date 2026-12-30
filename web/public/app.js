@@ -61,6 +61,10 @@ async function muat() {
   state.vehicles = d.vehicles.sort((a, b) => a.plat.localeCompare(b.plat, 'id', { numeric: true }));
   state.settings = d.settings;
   state.ringkasan = d.ringkasan;
+  state.penanganan = d.penanganan; // terbaru di atas
+  const terakhir = new Map();
+  for (const p of d.penanganan) if (!terakhir.has(p.vid)) terakhir.set(p.vid, p);
+  for (const v of state.vehicles) { v.tindakan = terakhir.get(v.id); v.kondisi = kondisi(v, v.tindakan, d.ringkasan.sejak[v.id]); }
   const ada = new Set(state.vehicles.map((v) => v.id));
   state.pilih.forEach((id) => ada.has(id) || state.pilih.delete(id));
   gambar();
@@ -71,7 +75,9 @@ const berubah = () => { ekstensi('segarkan'); return muat(); };
 const SARING = {
   semua: ['Semua', () => true],
   tempo: ['Perlu dicek', (v) => perluCek(v, state.settings)],
-  tilang: ['Ada tilang', (v) => v.status === 'tilang'],
+  tilang: [KONDISI.tilang, (v) => v.kondisi === 'tilang'],
+  konfirmasi: [KONDISI.konfirmasi, (v) => v.kondisi === 'konfirmasi'],
+  selesai: [KONDISI.selesai, (v) => v.kondisi === 'selesai'],
   aman: ['Tidak ada tilang', (v) => v.status === 'aman'],
   beda: ['Data tidak cocok', (v) => v.status === 'beda'],
   belum: ['Belum dicek', (v) => v.status === 'belum']
@@ -87,11 +93,11 @@ function gambar() {
   if (!state.siap) return;
   $('#btnSetelan').hidden = $('#btnPengguna').hidden = state.saya.peran !== 'admin';
   $('#pasang').hidden = !!state.ekstensi;
-  const semua = state.vehicles, n = semua.filter(SARING.tempo[1]).length, t = semua.filter(SARING.tilang[1]).length, b = semua.filter(SARING.beda[1]).length;
+  const semua = state.vehicles, n = semua.filter(SARING.tempo[1]).length, t = semua.filter((v) => ['tilang', 'konfirmasi'].includes(v.kondisi)).length, b = semua.filter(SARING.beda[1]).length;
   $('#ringkas').textContent = !semua.length ? 'Belum ada kendaraan'
     : n ? `${n} dari ${semua.length} kendaraan perlu dicek` : 'Tidak ada yang perlu dicek sekarang';
   const jam = state.ekstensi?.alarm && new Date(state.ekstensi.alarm).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  $('#rinci').textContent = [t ? `${t} kendaraan ada tilang.` : '', b ? `${b} data tidak cocok, periksa nomor rangka dan mesinnya.` : '',
+  $('#rinci').textContent = [t ? `${t} kendaraan punya tilang yang belum selesai.` : '', b ? `${b} data tidak cocok, periksa nomor rangka dan mesinnya.` : '',
     `Cek ulang tiap ${lama(state.settings.ulangMenit)}.`, jam ? `Pengingat berikutnya pukul ${jam}.` : ''].filter(Boolean).join(' ');
   $('#btnMulai').disabled = !n && !state.ekstensi?.sesi;
   $('#btnMulai').textContent = state.ekstensi?.sesi ? 'Lanjutkan sesi' : n ? `Mulai cek ${n} kendaraan` : 'Mulai cek';
@@ -133,10 +139,11 @@ function baris(v) {
     td(el('span', 'plat', v.plat)),
     td(v.kendaraan || '-', v.pemilik ? el('small', '', v.pemilik) : null),
     td(`…${v.rangka.slice(-5)} / …${v.mesin.slice(-5)}`),
-    td(el('span', `st ${v.status}`, STATUS[v.status])),
+    td(el('span', `st ${v.kondisi}`, KONDISI[v.kondisi]), v.status === 'tilang' && v.tindakan ? el('small', '', ketTindakan(v)) : null),
     td(v.lastCheck ? waktu(v.lastCheck) : 'Belum pernah', tempo && v.lastCheck ? el('small', 'tempo', 'Perlu dicek ulang') : null),
     td(centang(`Pantau ${v.plat}`, v.aktif, async (aktif) => { const r = await kirim({ t: 'aktif', id: v.id, aktif }); if (r.error) pesan(r.error); berubah(); })),
     td(el('div', 'baris',
+      ...(v.status === 'tilang' ? [tombol('Tindak lanjut', () => bukaTangani(v))] : []),
       tombol('Cek', () => mulai([v.id])),
       tombol('Riwayat', () => bukaRiwayat(v)),
       tombol('Ubah', () => bukaForm(v)))));
@@ -244,11 +251,11 @@ $('#dlgImpor form').onsubmit = async (e) => {
   berubah();
 };
 
-function unduh(rows, nama) {
+function unduh(rows, nama, lembar = 'Kendaraan') {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = rows[0].map((h) => ({ wch: Math.max(16, h.length + 2) }));
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Kendaraan');
+  XLSX.utils.book_append_sheet(wb, ws, lembar);
   XLSX.writeFile(wb, nama);
 }
 const KOLOM = ['Nomor Polisi', 'Nomor Rangka', 'Nomor Mesin', 'Kendaraan', 'Pemilik', 'Catatan'];
@@ -256,7 +263,7 @@ $('#btnTemplate').onclick = () => unduh([KOLOM, ['B 1234 ABC', 'MHKA1BA1JKK01234
 $('#btnEkspor').onclick = () => {
   if (!state.vehicles.length) return pesan('Belum ada data untuk diekspor');
   unduh([[...KOLOM, 'Status', 'Terakhir Dicek', 'Teks Hasil'], ...state.vehicles.map((v) =>
-    [v.plat, v.rangka, v.mesin, v.kendaraan, v.pemilik, v.catatan, STATUS[v.status], v.lastCheck ? waktu(v.lastCheck) : '', v.info])], 'data-kendaraan.xlsx');
+    [v.plat, v.rangka, v.mesin, v.kendaraan, v.pemilik, v.catatan, KONDISI[v.kondisi], v.lastCheck ? waktu(v.lastCheck) : '', v.info])], 'data-kendaraan.xlsx');
 };
 
 // Jadwal
@@ -273,12 +280,50 @@ $('#dlgSetelan form').onsubmit = async (e) => {
   $('#dlgSetelan').close(); await berubah(); pesan(r.error || 'Jadwal disimpan');
 };
 
+// Tindak lanjut tilang: konfirmasi, pembayaran, atau penyelesaian
+const tgl = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+function ketTindakan(v) {
+  const p = v.tindakan, isi = `${TAHAP[p.tahap]} ${tgl(p.tanggal)} oleh ${p.pic}`;
+  return v.kondisi === 'tilang' ? `Masih tercatat setelah: ${isi}` : isi;
+}
+let idTangani = null;
+function bukaTangani(v) {
+  idTangani = v.id;
+  const f = $('#dlgTangani form'); f.reset(); $('.galat', f).textContent = '';
+  $('#judulTangani').textContent = `Tindak lanjut tilang ${v.plat}`;
+  const hariIni = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }); // YYYY-MM-DD
+  f.tanggal.value = f.tanggal.max = hariIni;
+  f.tahap.value = v.kondisi === 'konfirmasi' ? 'bayar' : 'konfirmasi';
+  f.pic.value = state.saya.nama;
+  $('#daftarPic').replaceChildren(...[...new Set([state.saya.nama, ...state.penanganan.map((p) => p.pic)])].map((n) => { const o = el('option'); o.value = n; return o; }));
+  $('#dlgTangani').showModal();
+}
+$('#dlgTangani form').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target, b = $('.utama', f);
+  b.disabled = true; // klik ganda tidak boleh mencatat dua kali
+  const r = await kirim({ t: 'tangani', id: idTangani, ...Object.fromEntries(new FormData(f)) });
+  b.disabled = false;
+  if (r.error) { $('.galat', f).textContent = r.error; return; }
+  $('#dlgTangani').close(); pesan('Tindak lanjut disimpan'); berubah();
+};
+async function hapusTangani(p) {
+  if (!confirm(`Hapus catatan "${TAHAP[p.tahap]}" ${p.plat} tanggal ${tgl(p.tanggal)}?`)) return;
+  const r = await kirim({ t: 'tangani_hapus', id: p.id });
+  pesan(r.error || 'Catatan dihapus'); berubah();
+}
+
 async function bukaRiwayat(v) {
   $('#judulRiwayat').textContent = `Riwayat ${v.plat}`;
   const r = await kirim({ t: 'riwayat', id: v.id });
   if (r.error) return pesan(r.error);
-  const h = r.history;
-  $('#riwayat').replaceChildren(...(h.length ? h.map((x) => el('article', '',
+  const h = [...r.history, ...state.penanganan.filter((p) => p.vid === v.id).map((p) => ({ ...p, at: p.dibuat }))].sort((a, b) => b.at - a.at);
+  // Tindakan bisa juga dicatat belakangan, setelah ETLE tidak lagi menampilkan tilangnya
+  $('#btnTanganiRiwayat').hidden = !r.history.some((x) => x.status === 'tilang');
+  $('#btnTanganiRiwayat').onclick = () => { $('#dlgRiwayat').close(); bukaTangani(v); };
+  $('#riwayat').replaceChildren(...(h.length ? h.map((x) => x.tahap ? el('article', '',
+    el('span', `st ${x.tahap === 'konfirmasi' ? 'konfirmasi' : 'selesai'}`, `Tilang ${TAHAP[x.tahap].toLowerCase()}`),
+    el('small', 'redup', `  ${tgl(x.tanggal)}, PIC ${x.pic}. Dicatat ${waktu(x.at)} oleh ${x.oleh}`), x.catatan ? el('pre', '', x.catatan) : null) : el('article', '',
     el('span', `st ${x.status}`, STATUS[x.status]), el('small', 'redup', `  ${waktu(x.at)}, oleh ${x.oleh}`), x.info ? el('pre', '', x.info) : null))
     : [el('p', '', 'Belum pernah dicek.')]));
   $('#dlgRiwayat').showModal();
@@ -291,7 +336,7 @@ $('#cari').oninput = gambar;
 $('#semua').onchange = (e) => { tampil().forEach((v) => (e.target.checked ? state.pilih.add(v.id) : state.pilih.delete(v.id))); gambar(); };
 $('#btnCekPilih').onclick = () => mulai([...state.pilih]);
 $('#btnHapusPilih').onclick = async () => {
-  if (!confirm(`Hapus ${state.pilih.size} kendaraan beserta riwayatnya untuk semua pengguna? Tidak bisa dibatalkan.`)) return;
+  if (!confirm(`Hapus ${state.pilih.size} kendaraan beserta riwayat dan catatan tilangnya untuk semua pengguna? Tidak bisa dibatalkan.`)) return;
   const r = await kirim({ t: 'hapus', ids: [...state.pilih] });
   if (r.error) pesan(r.error);
   berubah();

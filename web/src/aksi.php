@@ -117,6 +117,7 @@ $anggota = [
     'data' => fn (array $m, array $saya): array => [
         'saya' => $saya, 'settings' => setelan(), 'ringkasan' => ringkasan(),
         'vehicles' => array_map('kendaraanKeluar', q('SELECT * FROM kendaraan')->fetchAll()),
+        'penanganan' => q('SELECT id, vid, plat, tahap, tanggal, pic, catatan, dibuat, oleh, oleh_id FROM penanganan ORDER BY dibuat DESC, id DESC')->fetchAll(),
     ],
     'riwayat' => fn (array $m): array => ['history' => array_map(
         fn ($h) => ['at' => (int) $h['at']] + $h,
@@ -150,11 +151,32 @@ $anggota = [
         foreach (daftarId($m) as $id) {
             q('DELETE FROM kendaraan WHERE id = ?', [$id]);
             q('DELETE FROM riwayat WHERE vid = ?', [$id]);
+            q('DELETE FROM penanganan WHERE vid = ?', [$id]);
         }
         return ['ok' => true];
     }),
     'aktif' => function (array $m): array {
         q('UPDATE kendaraan SET aktif = ? WHERE id = ?', [empty($m['aktif']) ? 0 : 1, teks($m['id'] ?? '')]);
+        return ['ok' => true];
+    },
+    // Konfirmasi, pembayaran, atau penyelesaian tilang. Tidak mengubah status, karena status hanya berasal dari hasil pengecekan.
+    'tangani' => function (array $m, array $saya): array {
+        $v = q('SELECT id, plat FROM kendaraan WHERE id = ?', [teks($m['id'] ?? '')])->fetch();
+        if (!$v) throw new Galat('Kendaraan ini sudah dihapus pengguna lain.');
+        if (!in_array($m['tahap'] ?? null, TAHAP, true)) throw new Galat('Pilih tindakan yang dilakukan.');
+        if (!q("SELECT 1 FROM riwayat WHERE vid = ? AND status = 'tilang' LIMIT 1", [$v['id']])->fetch()) throw new Galat("$v[plat] tidak punya catatan tilang.");
+        $tanggal = tanggal($m['tanggal'] ?? '');
+        $pic = teks($m['pic'] ?? '', 100);
+        if ($pic === '') throw new Galat('Isi nama PIC yang melakukan.');
+        q('INSERT INTO penanganan (vid, plat, tahap, tanggal, pic, catatan, dibuat, oleh, oleh_id) VALUES (?,?,?,?,?,?,?,?,?)',
+            [$v['id'], $v['plat'], $m['tahap'], $tanggal, $pic, teks($m['catatan'] ?? ''), mdetik(), $saya['nama'], $saya['id']]);
+        return ['ok' => true];
+    },
+    'tangani_hapus' => function (array $m, array $saya): array {
+        $p = q('SELECT id, oleh_id FROM penanganan WHERE id = ?', [(int) ($m['id'] ?? 0)])->fetch();
+        if (!$p) throw new Galat('Catatan ini sudah dihapus.');
+        if ($saya['peran'] !== 'admin' && (int) $p['oleh_id'] !== (int) $saya['id']) throw new Galat('Hanya pencatat atau admin yang bisa menghapus catatan ini.');
+        q('DELETE FROM penanganan WHERE id = ?', [$p['id']]);
         return ['ok' => true];
     },
     // Tiga aksi berikut dipakai ekstensi
@@ -223,6 +245,7 @@ function jalankan(array $m): array {
     if (isset($umum[$t])) return $umum[$t]($m);
     $saya = saya();
     if (!$saya) { http_response_code(401); return ['error' => 'Anda belum masuk.', 'masuk' => true]; }
+    perbaruiSkema();
     if (isset($anggota[$t])) return $anggota[$t]($m, $saya);
     if (!isset($admin[$t])) return ['error' => 'Perintah tidak dikenal.'];
     if ($saya['peran'] !== 'admin') return ['error' => 'Hanya admin yang bisa melakukan ini.'];

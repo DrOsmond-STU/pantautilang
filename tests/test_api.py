@@ -56,6 +56,20 @@ with Server() as s:
     r = a('data')['ringkasan']
     cocok((r['baru'], r['selesai'], r['sejak'][x['id']]), (0, 1, awal))
 
+    # Tindak lanjut tilang; tabelnya dibuat sendiri pada database versi lama
+    s.sql("DROP TABLE penanganan; DELETE FROM setelan WHERE kunci = 'versi_skema'")
+    cocok(a('data')['penanganan'], [])
+    bayar = dict(id=x['id'], tahap='bayar', tanggal='2026-01-31', pic=' Dewi ', catatan='Bukti 1')
+    cocok(a('tangani', **{**bayar, 'tahap': 'x'})['error'], 'Pilih tindakan yang dilakukan.')
+    cocok(a('tangani', **{**bayar, 'pic': ' '})['error'], 'Isi nama PIC yang melakukan.')
+    for t in ('', '2026-02-30', '31-01-2026', ['x']): cocok(a('tangani', **{**bayar, 'tanggal': t})['error'], 'Isi tanggal dengan benar.')
+    assert 'lewat dari hari ini' in a('tangani', **{**bayar, 'tanggal': '2099-01-01'})['error']
+    assert 'dihapus' in a('tangani', **{**bayar, 'id': 'tidak-ada'})['error']
+    cocok(a('tangani', **bayar), {'ok': True})
+    p = a('data')['penanganan'][0]
+    cocok((p['vid'], p['plat'], p['tahap'], p['tanggal'], p['pic'], p['catatan'], p['oleh']), (x['id'], 'B 1234 ABC', 'bayar', '2026-01-31', 'Dewi', 'Bukti 1', 'Admin Uji'))
+    cocok(next(i for i in a('data')['vehicles'] if i['id'] == x['id'])['status'], 'tilang')  # status tidak ikut berubah
+
     a('aktif', id=x['id'], aktif=False); cocok(a('tempo')['n'], 0); a('aktif', id=x['id'], aktif=True)
     # Keterangan saja tidak mengubah status; nomor mesin mengembalikan ke "belum"
     a('simpan', v={**d['B 1234 ABC'], 'catatan': 'baru'})
@@ -70,6 +84,9 @@ with Server() as s:
     b = Klien(s.url)
     cocok(b('masuk', akun='CITRA', sandi='sandi-citra-1'), {'ok': True})
     cocok(len(b('data')['vehicles']), 2)
+    assert 'pencatat atau admin' in b('tangani_hapus', id=p['id'])['error']
+    cocok(b('tangani', **{**bayar, 'tahap': 'konfirmasi'}), {'ok': True})
+    cocok(b('tangani_hapus', id=b('data')['penanganan'][0]['id']), {'ok': True}); cocok(len(a('data')['penanganan']), 1)
     for t in ('setelan', 'pengguna', 'pengguna_tambah', 'pengguna_aktif', 'pengguna_sandi'):
         cocok(b(t)['error'], 'Hanya admin yang bisa melakukan ini.')
     ada = {p['akun']: p for p in a('pengguna')['pengguna']}
@@ -89,7 +106,7 @@ with Server() as s:
     isi = zipfile.ZipFile(io.BytesIO(unduh(a.cookie))).namelist()
     for f in ('manifest.json', 'background.js', 'content.js', 'jembatan.js', 'icons/128.png'): assert f'pantau-tilang/{f}' in isi, isi
 
-    cocok(a('hapus', ids=[x['id']]), {'ok': True}); cocok(a('riwayat', id=x['id'])['history'], [])
+    cocok(a('hapus', ids=[x['id']]), {'ok': True}); cocok(a('riwayat', id=x['id'])['history'], []); cocok(a('data')['penanganan'], [])
     lama = a.cookie; a('keluar'); a.cookie = lama; cocok(a('data')['masuk'], True)
 
     # Pembatasan percobaan masuk
