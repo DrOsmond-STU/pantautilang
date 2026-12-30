@@ -113,6 +113,10 @@ Tabel hak (baris) dan peran (kolom) dengan kotak centang; perubahan baru berlaku
 
 Identitas (nama aplikasi dan instansi) dan notifikasi email dalam satu formulir. Baris di atas isian email menyatakan apakah pengirim otomatis berjalan. Tombol email percobaan mati selama ada perubahan yang belum disimpan.
 
+### 10. Laporan (`gambar/15-laporan.png`)
+
+Saringan di atas (jenis, tanggal, status, cari), lalu tombol ekspor, jumlah data per status, dan tabel. Kolom tanggal disembunyikan untuk laporan kondisi kendaraan karena isinya keadaan saat ini. Tabel menampilkan paling banyak 500 baris; ekspor memuat semuanya. PDF berupa A4 mendatar dengan nama instansi, periode, saringan, pencetak, dan nomor halaman.
+
 ## Penulisan
 
 - Tombol berupa kata kerja dan objek: "Tambah kendaraan", "Ekspor Excel".

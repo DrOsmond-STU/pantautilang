@@ -139,6 +139,7 @@ $umum = [
 const HAK_AKSI = [
     'keluar' => [], 'ganti_sandi' => [], 'data' => [], 'tempo' => [],
     'riwayat' => ['lihat_kendaraan'],
+    'laporan' => ['lihat_laporan'],
     'simpan' => ['ubah_kendaraan'], 'impor' => ['ubah_kendaraan'], 'aktif' => ['ubah_kendaraan'], 'hapus' => ['hapus_kendaraan'],
     'antrean' => ['cek'], 'hasil' => ['cek'],
     'tangani' => ['tangani'], 'tangani_hapus' => ['tangani', 'hapus_tangani'],
@@ -173,6 +174,26 @@ $aksi = [
     'riwayat' => fn (array $m): array => ['history' => array_map(
         fn ($h) => ['at' => (int) $h['at']] + $h,
         q('SELECT at, status, info, oleh FROM riwayat WHERE vid = ? ORDER BY at DESC, id DESC LIMIT 200', [teks($m['id'] ?? '')])->fetchAll())],
+    // Nomor rangka, mesin, dan teks hasil tidak ikut, supaya laporan aman dibagikan
+    'laporan' => function (array $m): array {
+        $jenis = $m['jenis'] ?? null;
+        if ($jenis === 'kendaraan') return ['baris' => array_map(fn ($v) => ['plat' => $v['plat'], 'kendaraan' => $v['kendaraan'], 'pemilik' => $v['pemilik'], 'status' => $v['kondisi'],
+            'sejak' => $v['sejak'], 'lastCheck' => $v['lastCheck'] === null ? null : (int) $v['lastCheck'], 'pantau' => $v['aktif'] ? 'Ya' : 'Tidak'], kendaraanKondisi())];
+        if (!in_array($jenis, ['riwayat', 'penanganan'], true)) throw new Galat('Pilih jenis laporan.');
+        [$dari, $sampai] = [tanggal($m['dari'] ?? ''), tanggal($m['sampai'] ?? '')];
+        if ($dari > $sampai) throw new Galat('Tanggal awal harus sebelum tanggal akhir.');
+        $batas = 20000;
+        if ($jenis === 'riwayat') {
+            $ms = fn (string $t): int => (new DateTimeImmutable($t, new DateTimeZone('Asia/Jakarta')))->getTimestamp() * 1000;
+            $baris = q('SELECT r.at, k.plat, k.kendaraan, k.pemilik, r.status, r.oleh FROM riwayat r JOIN kendaraan k ON k.id = r.vid
+                        WHERE r.at >= ? AND r.at < ? ORDER BY r.at DESC, r.id DESC LIMIT ' . ($batas + 1), [$ms($dari), $ms("$sampai +1 day")])->fetchAll();
+            $baris = array_map(fn ($r) => ['at' => (int) $r['at']] + $r, $baris);
+        } else {
+            $baris = q('SELECT p.tanggal, k.plat, k.kendaraan, k.pemilik, p.tahap AS status, p.pic, p.catatan, p.oleh FROM penanganan p JOIN kendaraan k ON k.id = p.vid
+                        WHERE p.tanggal BETWEEN ? AND ? ORDER BY p.tanggal DESC, p.id DESC LIMIT ' . ($batas + 1), [$dari, $sampai])->fetchAll();
+        }
+        return ['baris' => array_slice($baris, 0, $batas), 'terpotong' => count($baris) > $batas];
+    },
     'simpan' => function (array $m): array {
         $v = (array) ($m['v'] ?? []);
         $d = validasi($v);

@@ -95,10 +95,10 @@ with Server() as s:
     assert 'sendiri' in a('pengguna_aktif', id=ada['admin']['id'], aktif=False)['error']
     # Peran: hak dibaca ulang tiap permintaan, dan tidak ada yang bisa menaikkan haknya sendiri
     pr = {p['kode']: p for p in a('peran')['peran']}
-    cocok((sorted(pr), len(pr['admin']['izin']), pr['anggota']['pengguna']), (['admin', 'anggota', 'pemantau'], 12, 1))
+    cocok((sorted(pr), len(pr['admin']['izin']), pr['anggota']['pengguna']), (['admin', 'anggota', 'pemantau'], 13, 1))
     idc = ada['citra']['id']
     cocok(a('pengguna_peran', id=idc, peran='pemantau'), {'ok': True})
-    d2 = b('data'); cocok((d2['saya']['peranNama'], d2['saya']['izin'], len(d2['vehicles'])), ('Pemantau', ['lihat_ringkasan', 'lihat_eksekutif', 'lihat_kendaraan'], 2))
+    d2 = b('data'); cocok((d2['saya']['peranNama'], d2['saya']['izin'], len(d2['vehicles'])), ('Pemantau', ['lihat_ringkasan', 'lihat_eksekutif', 'lihat_kendaraan', 'lihat_laporan'], 2))
     for t in ('simpan', 'impor', 'hapus', 'aktif', 'antrean', 'hasil', 'tangani', 'tangani_hapus'): assert 'tidak punya hak' in b(t)['error'], t
     cocok(b('tempo')['n'], 0); assert 'history' in b('riwayat', id=x['id'])
     # Dari versi 3: hak Ringkasan eksekutif mengikuti hak Dashboard, sekali saja
@@ -131,6 +131,22 @@ with Server() as s:
     a('pengguna_aktif', id=ada['citra']['id'], aktif=False)
     cocok(b('data')['masuk'], True); cocok(b.kode, 401)
     cocok(b('masuk', akun='citra', sandi='sandi-citra-2')['error'], 'Akun atau kata sandi salah.')
+
+    # Laporan: periode menurut WIB, dan haknya terpisah
+    lap = lambda k=a, **u: k('laporan', **{**dict(jenis='riwayat', dari='2026-01-01', sampai='2026-01-31'), **u})
+    s.sql(f"INSERT INTO riwayat (vid, plat, at, status, info, oleh) VALUES ('{x['id']}','L',1767200399999,'aman','rahasia','U1'),('{x['id']}','L',1767200400000,'tilang','rahasia','U2'),"
+          f"('{x['id']}','L',1769878799999,'aman','rahasia','U3'),('{x['id']}','L',1769878800000,'aman','rahasia','U4')")
+    r = lap(); cocok(([i['oleh'] for i in r['baris']], r['terpotong']), (['U3', 'U2'], False)); cocok(r['baris'][1], {'at': 1767200400000, 'plat': 'B 1234 ABC', 'kendaraan': 'Avanza', 'pemilik': 'Budi', 'status': 'tilang', 'oleh': 'U2'})
+    cocok([(i['tanggal'], i['status'], i['pic']) for i in lap(jenis='penanganan')['baris']], [('2026-01-31', 'bayar', 'Dewi')]); cocok(lap(jenis='penanganan', sampai='2026-01-30')['baris'], [])
+    cocok(sorted(i['plat'] for i in lap(jenis='kendaraan')['baris']), ['B 1234 ABC', 'B 7 Z']); assert 'rangka' not in lap(jenis='kendaraan')['baris'][0]
+    assert 'jenis laporan' in lap(jenis=['x'])['error'] and 'sebelum' in lap(dari='2026-02-01')['error'] and 'tanggal' in lap(dari='x')['error']
+    s.sql("DELETE FROM riwayat WHERE plat = 'L'")
+    # Dari versi 5: yang sudah melihat Dashboard dan Kendaraan mendapat Laporan; yang hanya salah satunya tidak
+    a('peran_simpan', nama='Lengkap', izin=['lihat_ringkasan', 'lihat_kendaraan']); a('peran_simpan', nama='Sebagian', izin=['lihat_kendaraan'])
+    s.sql("UPDATE setelan SET nilai = '5' WHERE kunci = 'versi_skema'"); pr = {p['nama']: p['izin'] for p in a('peran')['peran']}
+    cocok(('lihat_laporan' in pr['Lengkap'], 'lihat_eksekutif' in pr['Lengkap'], 'lihat_laporan' in pr['Sebagian']), (True, False, False))
+    a('pengguna_tambah', nama='Lap', akun='lap', sandi='sandi-lap-12', peran=next(p['kode'] for p in a('peran')['peran'] if p['nama'] == 'Sebagian')); lp = Klien(s.url); lp('masuk', akun='lap', sandi='sandi-lap-12')
+    assert 'tidak punya hak' in lap(lp)['error']
 
     # Pengaturan aplikasi dan email
     s.sql("ALTER TABLE setelan MODIFY nilai VARCHAR(100) NOT NULL; DELETE FROM setelan WHERE kunci LIKE 'surat%'; UPDATE setelan SET nilai = '4' WHERE kunci = 'versi_skema'")

@@ -7,6 +7,11 @@ PERAN DAN HAK AKSES
 - Admin: semua halaman dan fitur. Anggota: mengelola kendaraan, mengecek, dan mencatat tindak lanjut. Pemantau: hanya melihat.
 - Ubah peran seseorang di menu Pengguna. Ubah hak tiap peran atau buat peran baru di menu Hak akses.
 
+LAPORAN
+1. Buka menu Laporan. Pilih jenis: kondisi kendaraan, riwayat pengecekan, atau konfirmasi dan penyelesaian tilang.
+2. Atur tanggal dan status, atau ketik di kolom Cari.
+3. Klik Ekspor Excel atau Ekspor PDF. Isinya sama dengan data yang sedang tersaring.
+
 NOTIFIKASI EMAIL
 1. Buka menu Pengaturan aplikasi (Admin, atau peran yang diberi hak).
 2. Centang "Kirim notifikasi lewat email", isi alamat penerima, pilih jenis notifikasi, lalu simpan.

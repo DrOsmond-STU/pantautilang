@@ -187,6 +187,25 @@ with Server() as server, sync_playwright() as p:
         a.emulate_media(media='print'); a.pdf(path=str(TMP.parent / 'cetak.pdf'), format='A4'); a.emulate_media(media='screen')
         a.click('#tabKendaraan')
 
+    # Laporan: cari, saring, lalu ekspor persis yang tersaring
+    a.click('#tabLaporan'); a.wait_for_selector('#ketLaporan >> text=40 data')
+    assert not a.is_visible('#formLaporan [name=dari]')
+    a.fill('#formLaporan [name=cari]', 'b2021'); cocok(a.locator('#tabelLaporan tbody tr').count(), 1)
+    a.fill('#formLaporan [name=cari]', 'contoh dikonfirmasi'); cocok(a.locator('#tabelLaporan tbody tr').count(), 2)
+    with a.expect_download() as info: a.click('#btnLapExcel')
+    info.value.save_as(TMP / 'lap.xlsx'); ws = openpyxl.load_workbook(TMP / 'lap.xlsx').active
+    cocok(([c.value for c in ws[1]][:4], ws.max_row), (['Nomor Polisi', 'Kendaraan', 'Pemilik', 'Kondisi'], 3)); assert ws['E2'].is_date and ws['E2'].value.year >= 2026, ws['E2'].value
+    a.fill('#formLaporan [name=cari]', 'zzz'); assert a.is_disabled('#btnLapPdf') and a.is_visible('#kosongLaporan'); a.fill('#formLaporan [name=cari]', '')
+    a.select_option('#formLaporan [name=jenis]', 'riwayat'); a.fill('#formLaporan [name=dari]', '2026-01-01'); a.wait_for_selector('#tabelLaporan tbody tr:nth-child(41)')
+    a.select_option('#formLaporan [name=status]', 'tilang'); a.wait_for_timeout(200); foto(a, '15-laporan.png')
+    cocok(a.locator('#tabelLaporan tbody .st:not(.tilang)').count(), 0)
+    a.select_option('#formLaporan [name=status]', '')
+    with a.expect_download() as info: a.click('#btnLapPdf')
+    info.value.save_as(TMP.parent / 'laporan.pdf'); assert (TMP.parent / 'laporan.pdf').read_bytes()[:5] == b'%PDF-' and info.value.suggested_filename.startswith('laporan-riwayat-2026-01-01')
+    a.set_viewport_size({'width': 390, 'height': 800}); a.wait_for_timeout(200); cocok(a.evaluate('document.documentElement.scrollWidth'), 390); a.screenshot(path=TMP.parent / 'lap-hp.png'); a.set_viewport_size({'width': 1280, 'height': 720})
+    a.select_option('#formLaporan [name=jenis]', 'penanganan'); a.wait_for_selector('#ketLaporan >> text=4 data')
+    a.fill('#formLaporan [name=dari]', '2099-01-01'); a.wait_for_selector('#formLaporan .galat >> text=Tanggal')
+
     # Pengguna dan hak akses, lalu keluar
     a.click('#tabPengguna'); a.wait_for_selector('#daftarPengguna >> text=Admin Uji (Anda)')
     for k, v in dict(nama='Citra', akun='citra', sandi='sandi-citra-1').items(): a.fill(f'#formPengguna [name={k}]', v)
@@ -194,7 +213,7 @@ with Server() as server, sync_playwright() as p:
     a.wait_for_timeout(300); foto(a, '7-pengguna.png'); cocok(a.input_value('#formPengguna [name=peran]'), 'anggota')
     a.click('#tabPeran'); a.wait_for_selector('#matriks >> text=Pemantau')
     a.fill('#formPeran [name=nama]', 'Petugas'); a.select_option('#formPeran [name=salin]', label='Pemantau'); a.click('#formPeran .utama')
-    a.wait_for_selector('#matriks >> text=Petugas'); a.check('[aria-label="Catat tindak lanjut tilang untuk Petugas"]'); a.uncheck('[aria-label="Dashboard untuk Petugas"]'); a.uncheck('[aria-label="Ringkasan eksekutif untuk Petugas"]')
+    a.wait_for_selector('#matriks >> text=Petugas'); a.check('[aria-label="Catat tindak lanjut tilang untuk Petugas"]'); a.uncheck('[aria-label="Dashboard untuk Petugas"]'); a.uncheck('[aria-label="Laporan untuk Petugas"]'); a.uncheck('[aria-label="Ringkasan eksekutif untuk Petugas"]')
     assert a.is_disabled('[aria-label="Pengguna untuk Admin"]')
     a.click('#btnSimpanPeran'); a.wait_for_selector('text=Hak akses disimpan'); assert a.is_checked('[aria-label="Catat tindak lanjut tilang untuk Petugas"]')
     a.set_viewport_size({'width': 1280, 'height': 960}); a.evaluate('scrollTo(0, 0)'); a.wait_for_timeout(200); foto(a, '11-hak-akses.png'); a.set_viewport_size({'width': 1280, 'height': 720})

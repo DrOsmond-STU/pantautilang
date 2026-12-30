@@ -51,26 +51,31 @@ function kondisi(array $v, ?array $akhir, ?int $sejak): string {
     return $akhir['dibuat'] >= $v['lastCheck'] ? 'selesai' : 'tilang';
 }
 
-// [judul, isi], atau null bila belum ada kendaraan
-function suratRingkasan(): ?array {
+// Semua kendaraan beserta 'kondisi' dan 'sejak' (awal rentetan tilang, hanya untuk yang tilangnya belum selesai)
+function kendaraanKondisi(): array {
     $semua = q('SELECT id, plat, kendaraan, pemilik, aktif, status, lastCheck FROM kendaraan ORDER BY plat')->fetchAll();
-    if (!$semua) return null;
     $sejak = (array) ringkasan()['sejak'];
     $akhir = [];
     foreach (q('SELECT vid, tahap, dibuat FROM penanganan ORDER BY dibuat, id') as $p) $akhir[$p['vid']] = $p;
-    $n = array_fill_keys(['tilang', 'konfirmasi', 'selesai', 'aman', 'beda', 'belum'], 0);
-    $buka = [];
-    foreach ($semua as $v) {
-        $k = kondisi($v, $akhir[$v['id']] ?? null, $sejak[$v['id']] ?? null);
-        $n[$k]++;
-        if ($k === 'tilang' || $k === 'konfirmasi') $buka[] = [$sejak[$v['id']] ?? $v['lastCheck'], $v, $k];
+    foreach ($semua as &$v) {
+        $v['kondisi'] = kondisi($v, $akhir[$v['id']] ?? null, $sejak[$v['id']] ?? null);
+        $v['sejak'] = in_array($v['kondisi'], ['tilang', 'konfirmasi'], true) ? (int) ($sejak[$v['id']] ?? $v['lastCheck']) : null;
     }
-    usort($buka, fn ($a, $b) => $a[0] <=> $b[0]);
+    return $semua;
+}
+
+// [judul, isi], atau null bila belum ada kendaraan
+function suratRingkasan(): ?array {
+    $semua = kendaraanKondisi();
+    if (!$semua) return null;
+    $n = array_count_values(array_column($semua, 'kondisi')) + array_fill_keys(['tilang', 'konfirmasi', 'selesai', 'beda'], 0);
+    $buka = array_filter($semua, fn ($v) => $v['sejak'] !== null);
+    usort($buka, fn ($a, $b) => $a['sejak'] <=> $b['sejak']);
     $tempo = (int) q('SELECT COUNT(*) FROM kendaraan WHERE ' . SQL_TEMPO, [batasTempo()])->fetchColumn();
     $isi = 'Ringkasan ' . tanggalId(wib()) . "\n\nKendaraan di database: " . count($semua) . "\nTilang belum selesai: " . count($buka)
         . " ($n[tilang] belum dikonfirmasi, $n[konfirmasi] sudah dikonfirmasi)\nTilang diselesaikan: $n[selesai]\nPerlu dicek: $tempo\nData tidak cocok: $n[beda]";
     if ($buka) $isi .= "\n\nTilang yang belum selesai, dari yang terlama:\n" . daftarTeks(array_map(
-        fn ($b) => namaKendaraan($b[1]) . ', sejak ' . tanggalId(wib((int) $b[0])) . ($b[2] === 'konfirmasi' ? ', sudah dikonfirmasi' : ''), $buka));
+        fn ($v) => namaKendaraan($v) . ', sejak ' . tanggalId(wib($v['sejak'])) . ($v['kondisi'] === 'konfirmasi' ? ', sudah dikonfirmasi' : ''), $buka));
     return [count($buka) || $tempo ? count($buka) . " tilang belum selesai, $tempo kendaraan perlu dicek" : 'Tidak ada yang perlu ditindaklanjuti', $isi];
 }
 

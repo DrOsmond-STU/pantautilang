@@ -95,6 +95,7 @@ const HALAMAN = {
   ringkasan: ['Dashboard', 'lihat_ringkasan', '#hlmRingkasan'],
   'ringkasan-eksekutif': ['Ringkasan eksekutif', 'lihat_eksekutif', '#hlmEksekutif'],
   kendaraan: ['Kendaraan', 'lihat_kendaraan', '#hlmKendaraan'],
+  laporan: ['Laporan', 'lihat_laporan', '#hlmLaporan'],
   jadwal: ['Jadwal', 'atur_jadwal', '#hlmJadwal'],
   pengguna: ['Pengguna', 'kelola_pengguna', '#hlmPengguna'],
   'hak-akses': ['Hak akses', 'kelola_peran', '#hlmPeran'],
@@ -136,7 +137,7 @@ function gambarKerangka() {
   $('#kondisi').hidden = !data;
   $('#pasang').hidden = !data || !!state.ekstensi || !bisa('cek');
   // Isian pengaturan dimuat sekali saat halamannya dibuka, supaya pembaruan berkala tidak menimpa ketikan
-  if (kini !== halamanLama) { halamanLama = kini; ({ jadwal: isiJadwal, pengguna: gambarPengguna, 'hak-akses': muatPeran, aplikasi: muatAplikasi })[kini]?.(); }
+  if (kini !== halamanLama) { halamanLama = kini; ({ laporan: bukaLaporan, jadwal: isiJadwal, pengguna: gambarPengguna, 'hak-akses': muatPeran, aplikasi: muatAplikasi })[kini]?.(); }
   return kini;
 }
 

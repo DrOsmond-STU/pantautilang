@@ -17,7 +17,7 @@ Form "Cek Data" dilindungi Cloudflare Turnstile ("Verifikasi bahwa Anda adalah m
 
 | Berkas | Isi |
 |---|---|
-| `web/public/` | Folder web: `index.html`, `app.css`, `app.js` (kerangka, halaman Kendaraan, dialog), `ringkasan.js` (halaman Dashboard dan Ringkasan eksekutif), `akses.js` (halaman Jadwal, Pengguna, Hak akses, Pengaturan aplikasi), `masuk.html`, `masuk.js`, `common.js` |
+| `web/public/` | Folder web: `index.html`, `app.css`, `app.js` (kerangka, halaman Kendaraan, dialog), `ringkasan.js` (halaman Dashboard dan Ringkasan eksekutif), `laporan.js` (halaman Laporan), `akses.js` (halaman Jadwal, Pengguna, Hak akses, Pengaturan aplikasi), `masuk.html`, `masuk.js`, `common.js` |
 | `web/public/api.php` | Satu pintu untuk semua data. Pesan JSON `{ t: 'nama_aksi', ... }` |
 | `web/public/ekstensi.php` | Membuat zip ekstensi dari folder `ekstensi/`, hanya untuk yang sudah masuk |
 | `web/src/inti.php` | Koneksi, skema tabel, sesi masuk, `validasi()` |
@@ -27,6 +27,7 @@ Form "Cek Data" dilindungi Cloudflare Turnstile ("Verifikasi bahwa Anda adalah m
 | `web/config.contoh.php` | Contoh pengaturan server |
 | `web/public/tema/` | Huruf dan gambar tema beserta lisensinya (Soft UI Dashboard, MIT). Jangan hapus `LISENSI.txt` |
 | `web/public/lib/xlsx.full.min.js` | SheetJS 0.20.3 dari paket npm `@e965/xlsx`. Jangan ganti dengan `xlsx` 0.18.5 di npm yang sudah usang |
+| `web/public/lib/jspdf-*.min.js` | jsPDF 4.2.1 dan AutoTable 5.0.9 dari npm, dimuat `laporan.js` saat Ekspor PDF ditekan. Versi ada di nama berkas karena tidak memakai `?v=`; ganti namanya bila diperbarui |
 | `ekstensi/background.js` | Alarm, notifikasi, badge, sesi cek. Mengambil antrean dan mengirim hasil ke server |
 | `ekstensi/jembatan.js` | Penghubung halaman aplikasi web dengan ekstensi |
 | `ekstensi/content.js` | Pengisi form dan panel di etle-pmj.id |
@@ -68,6 +69,7 @@ Waktu dalam milidetik. Status: `belum`, `aman`, `tilang`, `beda` (data tidak coc
 - Ringkasan: "tercatat sejak" adalah awal rentetan hasil `tilang` terakhir di riwayat; hasil `beda` di tengah tidak memutusnya. "Hasil terkini" adalah kendaraan aktif berstatus `aman` atau `tilang` yang belum jatuh tempo. Batas bulan memakai WIB. Hitungan riwayat ada di `ringkasan()` (`aksi.php`).
 - Tindak lanjut tilang (`penanganan`) tidak mengubah `status`; `kondisi()` di `common.js` menggabungkan keduanya. Konfirmasi berlaku selama rentetan tilang yang sama. Bayar atau selesai berlaku sampai pengecekan berikutnya: bila masih `tilang`, kendaraan kembali ke "Ada tilang". Catatan orang lain hanya bisa dihapus dengan hak `hapus_tangani`.
 - Email: riwayat dan penanganan dengan id sesudah `suratRiwayat` dan `suratTangani` dikumpulkan jadi satu surat; tanda itu baru digeser setelah surat diterima server email. Hanya perubahan menjadi `tilang` yang diberitahukan. Nomor rangka, mesin, dan teks hasil tidak dikirim lewat email.
+- Laporan (`laporan` di `aksi.php`) tidak memuat nomor rangka, mesin, dan teks hasil. Batas tanggal memakai WIB. Yang diekspor sama dengan yang tersaring di layar.
 - Kalimat ringkasan eksekutif disusun dari angka yang tercatat. Jangan menambahkan dugaan, misalnya nilai denda.
 - Impor memperbarui plat yang sudah ada. Sel keterangan yang kosong tidak menghapus isi lama.
 - Nol di depan pada sel Excel atau CSV harus dipertahankan (`teksSel()` dan `raw: true`).
