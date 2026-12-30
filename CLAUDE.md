@@ -25,6 +25,7 @@ Form "Cek Data" dilindungi Cloudflare Turnstile ("Verifikasi bahwa Anda adalah m
 | `web/src/surat.php` | Notifikasi email: isi surat dan `putaranSurat()` |
 | `web/src/kirim.php` | Dijalankan cron hosting tiap 10 menit untuk mengirim email |
 | `web/src/contoh.php` | Data contoh yang diisi dan dihapus Admin di Pengaturan aplikasi |
+| `web/src/isi_contoh.php` | Mengisi data contoh dari baris perintah server |
 | `web/config.contoh.php` | Contoh pengaturan server |
 | `web/public/tema/` | Huruf dan gambar tema beserta lisensinya (Soft UI Dashboard, MIT). Jangan hapus `LISENSI.txt` |
 | `web/public/lib/xlsx.full.min.js` | SheetJS 0.20.3 dari paket npm `@e965/xlsx`. Jangan ganti dengan `xlsx` 0.18.5 di npm yang sudah usang |

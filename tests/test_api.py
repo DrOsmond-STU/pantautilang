@@ -195,7 +195,12 @@ with Server() as s:
     a('peran_simpan', nama='Atur', izin=['atur_aplikasi']); a('pengguna_peran', id=next(p['id'] for p in a('pengguna')['pengguna'] if p['akun'] == 'lap'), peran=next(p['kode'] for p in a('peran')['peran'] if p['nama'] == 'Atur'))
     assert 'Hanya Admin' in lp('contoh_hapus')['error'] and 'Hanya Admin' in lp('contoh_isi')['error']; a('peran_hapus', kode='x')
     cocok(a('contoh_hapus'), {'ok': True}); akhir = isi(); cocok((akhir[:3], a('aplikasi')['contoh']), (awal[:3], False)); assert not any(k.startswith('contoh') for k in akhir[3])
-    cocok(a('contoh_isi'), {'ok': True}); a('contoh_hapus')
+    # Diisi dari server: sekali saja, tidak menggandakan
+    import os, subprocess; from alat import ROOT
+    for awalan in ('baru diisi', 'sudah ada'):
+        r = subprocess.run(['php', str(ROOT / 'web/src/isi_contoh.php')], env={**os.environ, 'TILANG_CONFIG': str(s.tmp / 'k.php')}, capture_output=True, text=True)
+        assert r.returncode == 0 and r.stdout.startswith(awalan + ': kendaraan contoh 30,'), r.stdout + r.stderr
+    cocok(a('contoh_hapus'), {'ok': True})
 
     # Unduh ekstensi hanya setelah masuk
     unduh = lambda c: urllib.request.urlopen(urllib.request.Request(s.url + 'ekstensi.php', headers={'Cookie': c})).read()
