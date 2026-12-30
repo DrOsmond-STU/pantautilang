@@ -111,7 +111,7 @@ Tabel hak (baris) dan peran (kolom) dengan kotak centang; perubahan baru berlaku
 
 ### 9. Pengaturan aplikasi (`gambar/14-pengaturan-aplikasi.png`)
 
-Identitas (nama aplikasi dan instansi) dan notifikasi email dalam satu formulir. Baris di atas isian email menyatakan apakah pengirim otomatis berjalan. Tombol email percobaan mati selama ada perubahan yang belum disimpan.
+Identitas (nama aplikasi dan instansi) dan notifikasi email dalam satu formulir. Baris di atas isian email menyatakan apakah pengirim otomatis berjalan. Tombol email percobaan mati selama ada perubahan yang belum disimpan. Admin juga bisa mengisi dan menghapus data contoh; selama ada, Dashboard, Ringkasan eksekutif, dan PDF menyebutkannya.
 
 ### 10. Laporan (`gambar/15-laporan.png`)
 

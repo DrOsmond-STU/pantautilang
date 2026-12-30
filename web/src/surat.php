@@ -66,7 +66,7 @@ function kendaraanKondisi(): array {
 
 // [judul, isi], atau null bila belum ada kendaraan
 function suratRingkasan(): ?array {
-    $semua = kendaraanKondisi();
+    $semua = array_filter(kendaraanKondisi(), fn ($v) => !str_starts_with($v['id'], 'contoh'));
     if (!$semua) return null;
     $n = array_count_values(array_column($semua, 'kondisi')) + array_fill_keys(['tilang', 'konfirmasi', 'selesai', 'beda'], 0);
     $buka = array_filter($semua, fn ($v) => $v['sejak'] !== null);
@@ -85,14 +85,14 @@ function suratKejadian(array $a, int $rMulai, int $rSampai, int $pMulai, int $pS
     if ($a['emailTilang']) {
         $baru = q("SELECT k.plat, k.kendaraan, k.pemilik, r.at, r.oleh FROM (SELECT id, vid, at, status, oleh, LAG(status) OVER (PARTITION BY vid ORDER BY at, id) AS sebelum
                    FROM riwayat WHERE status <> 'beda') r JOIN kendaraan k ON k.id = r.vid
-                   WHERE r.id > ? AND r.id <= ? AND r.status = 'tilang' AND (r.sebelum IS NULL OR r.sebelum <> 'tilang') ORDER BY r.id", [$rMulai, $rSampai])->fetchAll();
+                   WHERE r.id > ? AND r.id <= ? AND k.id NOT LIKE 'contoh%' AND r.status = 'tilang' AND (r.sebelum IS NULL OR r.sebelum <> 'tilang') ORDER BY r.id", [$rMulai, $rSampai])->fetchAll();
         if ($baru) {
             $judul[] = count($baru) . ' kendaraan baru tercatat ada tilang';
             $bagian[] = "Baru tercatat ada tilang:\n" . daftarTeks(array_map(fn ($r) => namaKendaraan($r) . ', dicek ' . tanggalId(wib((int) $r['at'])) . ' pukul ' . wib((int) $r['at'])->format('H.i') . " oleh $r[oleh]", $baru));
         }
     }
     if ($a['emailTangani']) {
-        $catat = q('SELECT p.plat, p.tahap, p.tanggal, p.pic, p.catatan, k.kendaraan, k.pemilik FROM penanganan p JOIN kendaraan k ON k.id = p.vid WHERE p.id > ? AND p.id <= ? ORDER BY p.id', [$pMulai, $pSampai])->fetchAll();
+        $catat = q('SELECT p.plat, p.tahap, p.tanggal, p.pic, p.catatan, k.kendaraan, k.pemilik FROM penanganan p JOIN kendaraan k ON k.id = p.vid WHERE p.id > ? AND p.id <= ? AND k.' . BUKAN_CONTOH . ' ORDER BY p.id', [$pMulai, $pSampai])->fetchAll();
         if ($catat) {
             $judul[] = count($catat) . ' tindak lanjut tilang dicatat';
             $bagian[] = "Tindak lanjut tilang:\n" . daftarTeks(array_map(fn ($p) => namaKendaraan($p) . ': ' . NAMA_TAHAP[$p['tahap']] . ' ' . tanggalId(new DateTimeImmutable($p['tanggal'])) . ", PIC $p[pic]" . ($p['catatan'] === '' ? '' : ". Catatan: $p[catatan]"), $catat));

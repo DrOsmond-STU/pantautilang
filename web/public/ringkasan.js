@@ -108,7 +108,7 @@ function gambarRingkasan() {
   const h = hitungRingkasan(state.vehicles, state.settings, state.ringkasan), k = kalimatRingkasan(h);
   $('#judulRingkas').textContent = k.judul;
   $('#btnImporRingkas').hidden = !!h.total || !bisa('ubah_kendaraan');
-  $('#tanggalRingkas').textContent = `Per ${waktu(Date.now())}, disusun otomatis dari hasil yang dicatat pengguna.`;
+  $('#tanggalRingkas').textContent = `Per ${waktu(Date.now())}, disusun otomatis dari hasil yang dicatat pengguna.${state.vehicles.some(contoh) ? ' Memuat data contoh, bukan data sebenarnya.' : ''}`;
   $('#isiRingkas').replaceChildren(...k.isi.flatMap(([a, b]) => [el('dt', '', a), el('dd', '', b)]));
   $('#angka').replaceChildren(...[
     ['Kendaraan dipantau', angka(h.pantau), !h.total ? 'belum ada data' : h.total > h.pantau ? `dari ${angka(h.total)} di database` : 'semua di database'],

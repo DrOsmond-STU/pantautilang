@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/inti.php';
 require __DIR__ . '/surat.php';
+require __DIR__ . '/contoh.php';
 
 function kendaraanKeluar(array $v): array {
     $v['aktif'] = (bool) $v['aktif'];
@@ -10,7 +11,8 @@ function kendaraanKeluar(array $v): array {
     return $v;
 }
 
-const SQL_TEMPO = "aktif = 1 AND status <> 'beda' AND (lastCheck IS NULL OR lastCheck <= ?)";
+// Data contoh tidak pernah jatuh tempo di sini, supaya nomor karangan tidak dikirim ke ETLE
+const SQL_TEMPO = BUKAN_CONTOH . " AND aktif = 1 AND status <> 'beda' AND (lastCheck IS NULL OR lastCheck <= ?)";
 function batasTempo(): int { return mdetik() - setelan()['ulangMenit'] * 60000; }
 
 function tulis(array $d, ?array $lama): void {
@@ -145,6 +147,7 @@ const HAK_AKSI = [
     'tangani' => ['tangani'], 'tangani_hapus' => ['tangani', 'hapus_tangani'],
     'setelan' => ['atur_jadwal'],
     'aplikasi' => ['atur_aplikasi'], 'aplikasi_simpan' => ['atur_aplikasi'], 'email_coba' => ['atur_aplikasi'],
+    'contoh_isi' => ['atur_aplikasi'], 'contoh_hapus' => ['atur_aplikasi'],
     'pengguna' => ['kelola_pengguna'], 'pengguna_tambah' => ['kelola_pengguna'], 'pengguna_aktif' => ['kelola_pengguna'],
     'pengguna_sandi' => ['kelola_pengguna'], 'pengguna_peran' => ['kelola_pengguna'],
     'peran' => ['kelola_peran'], 'peran_simpan' => ['kelola_peran'], 'peran_hapus' => ['kelola_peran'],
@@ -257,7 +260,7 @@ $aksi = [
     'antrean' => function (array $m): array {
         $ids = daftarId($m, 1000);
         $semua = $ids
-            ? q('SELECT id, plat, rangka, mesin FROM kendaraan WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY plat', $ids)
+            ? q('SELECT id, plat, rangka, mesin FROM kendaraan WHERE ' . BUKAN_CONTOH . ' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY plat', $ids)
             : q('SELECT id, plat, rangka, mesin FROM kendaraan WHERE ' . SQL_TEMPO . ' ORDER BY COALESCE(lastCheck, 0), plat LIMIT 1000', [batasTempo()]);
         // Ekstensi hanya menerima yang dikirim ke form
         return ['queue' => array_map(fn ($v) => ['id' => $v['id'], 'plat' => $v['plat'],
@@ -289,7 +292,7 @@ $aksi = [
         $a = aplikasi();
         // Cron berjalan tiap 10 menit; lebih dari 30 menit berarti pengirimnya berhenti
         return array_filter($a, fn ($k) => !str_starts_with($k, 'surat'), ARRAY_FILTER_USE_KEY)
-            + ['pengirimJalan' => $a['suratJalan'] > time() - 1800, 'gagalKirim' => $a['suratGalat'] > 0];
+            + ['pengirimJalan' => $a['suratJalan'] > time() - 1800, 'gagalKirim' => $a['suratGalat'] > 0, 'contoh' => adaContoh()];
     },
     'aplikasi_simpan' => function (array $m): array {
         $a = (array) ($m['aplikasi'] ?? []);
@@ -318,6 +321,17 @@ $aksi = [
         if (!kirimSurat('Email percobaan', "Ini email percobaan yang dikirim oleh $saya[nama] pada " . tanggalId(wib()) . ' pukul ' . wib()->format('H.i') . " WIB.\nBila Anda menerimanya, notifikasi email sudah bisa dipakai.")) {
             throw new Galat('Server email hosting menolak kiriman. Coba lagi beberapa menit lagi.');
         }
+        return ['ok' => true];
+    },
+    'contoh_isi' => function (array $m, array $saya): array {
+        if ($saya['peran'] !== 'admin') throw new Galat('Hanya Admin yang bisa mengatur data contoh.');
+        if (adaContoh()) throw new Galat('Data contoh sudah ada.');
+        dalamTransaksi(fn () => isiContoh());
+        return ['ok' => true];
+    },
+    'contoh_hapus' => function (array $m, array $saya): array {
+        if ($saya['peran'] !== 'admin') throw new Galat('Hanya Admin yang bisa mengatur data contoh.');
+        dalamTransaksi(fn () => hapusContoh());
         return ['ok' => true];
     },
     'pengguna' => fn (array $m, array $saya): array => ['peran' => daftarPeran($saya), 'pengguna' => array_map(

@@ -179,6 +179,24 @@ with Server() as s:
     simpan(emailAktif=False); a('hasil', **z, status='aman'); a('hasil', **z, status='tilang'); simpan(); cocok(s.putaran(), [])
     a('peran_simpan', nama='Surat', izin=['atur_aplikasi']); cocok(next(p for p in a('peran')['peran'] if p['nama'] == 'Surat')['izin'], ['lihat_ringkasan', 'atur_aplikasi'])
 
+    # Data contoh: mengisi semua menu, tidak pernah ke ETLE atau email, dan terhapus tanpa sisa
+    def isi():
+        d = a('data'); return sorted(v['plat'] for v in d['vehicles']), len(d['penanganan']), sorted(p['akun'] for p in a('pengguna')['pengguna']), sorted(p['kode'] for p in a('peran')['peran'])
+    simpan(emailRingkas='harian'); s.putaran(); awal, antre = isi(), a('antrean')['queue']
+    cocok(a('contoh_isi'), {'ok': True}); assert 'sudah ada' in a('contoh_isi')['error']; cocok(a('aplikasi')['contoh'], True)
+    d = a('data'); c = [v for v in d['vehicles'] if v['id'].startswith('contoh')]; cocok((len(c), {v['plat'][:3] for v in c}), (30, {'XX '}))
+    kond = {}
+    for v in lap(jenis='kendaraan')['baris']:
+        if v['plat'].startswith('XX'): kond[v['status']] = kond.get(v['status'], 0) + 1
+    cocok(kond, {'tilang': 4, 'konfirmasi': 3, 'selesai': 4, 'beda': 2, 'belum': 2, 'aman': 15}); assert all(b['dicek'] for b in d['ringkasan']['bulan'][1:])
+    cocok((a('antrean')['queue'], a('tempo')['n'], a('antrean', ids=[v['id'] for v in c])['queue']), (antre, len(antre), []))
+    cocok(s.putaran(), []); s.sql("UPDATE setelan SET nilai = '2026-01-01' WHERE kunci = 'suratRingkas'"); [(m, j, i)] = s.putaran(); assert 'XX' not in i and f'database: {len(awal[0])}' in i, i
+    for sandi in ('!contoh', ''): assert 'salah' in Klien(s.url)('masuk', akun='contoh-rina', sandi=sandi)['error']
+    a('peran_simpan', nama='Atur', izin=['atur_aplikasi']); a('pengguna_peran', id=next(p['id'] for p in a('pengguna')['pengguna'] if p['akun'] == 'lap'), peran=next(p['kode'] for p in a('peran')['peran'] if p['nama'] == 'Atur'))
+    assert 'Hanya Admin' in lp('contoh_hapus')['error'] and 'Hanya Admin' in lp('contoh_isi')['error']; a('peran_hapus', kode='x')
+    cocok(a('contoh_hapus'), {'ok': True}); akhir = isi(); cocok((akhir[:3], a('aplikasi')['contoh']), (awal[:3], False)); assert not any(k.startswith('contoh') for k in akhir[3])
+    cocok(a('contoh_isi'), {'ok': True}); a('contoh_hapus')
+
     # Unduh ekstensi hanya setelah masuk
     unduh = lambda c: urllib.request.urlopen(urllib.request.Request(s.url + 'ekstensi.php', headers={'Cookie': c})).read()
     assert b'<title>Masuk' in unduh('')

@@ -118,6 +118,10 @@ async function muatAplikasi() {
   for (const e of fApl.elements) if (e.name in r) e.type === 'checkbox' ? e.checked = r[e.name] : e.value = r[e.name];
   $('.galat', fApl).textContent = '';
   $('#btnCobaEmail').disabled = !r.emailPenerima;
+  $('#panelContoh').hidden = state.saya.peran !== 'admin';
+  $('#btnIsiContoh').hidden = r.contoh; $('#btnHapusContoh').hidden = !r.contoh;
+  $('#ketContoh').textContent = r.contoh ? 'Data contoh sedang dipakai. Semuanya berpelat XX atau bertanda (contoh). Menghapusnya tidak menyentuh data asli.'
+    : 'Mengisi semua menu dengan 30 kendaraan, riwayat 6 bulan, penyelesaian tilang, 4 pengguna, dan 2 peran karangan. Terlihat oleh semua pengguna, tidak dikirim ke ETLE atau email, dan bisa dihapus kapan saja.';
   $('#ketEmail').textContent = !r.pengirimJalan ? 'Pengirim otomatis di server tidak berjalan, jadi notifikasi belum terkirim. Hubungi pengelola server.'
     : r.gagalKirim ? 'Kiriman terakhir ditolak server email. Aplikasi mencobanya lagi setiap 10 menit.'
       : 'Kejadian baru dikumpulkan dan dikirim paling lambat 10 menit kemudian.';
@@ -132,6 +136,17 @@ fApl.onsubmit = async (e) => {
   $('.galat', fApl).textContent = r.error || '';
   if (r.error) return;
   await muatAplikasi(); await muat(); pesan('Pengaturan disimpan');
+};
+async function aturContoh(t, teks) {
+  $('#btnIsiContoh').disabled = $('#btnHapusContoh').disabled = true;
+  const r = await kirim({ t });
+  $('#btnIsiContoh').disabled = $('#btnHapusContoh').disabled = false;
+  pesan(r.error || teks);
+  await muatAplikasi(); berubah();
+}
+$('#btnIsiContoh').onclick = () => aturContoh('contoh_isi', 'Data contoh diisi');
+$('#btnHapusContoh').onclick = () => {
+  if (confirm('Hapus semua data contoh, termasuk yang sudah Anda ubah? Data asli tidak ikut terhapus.')) aturContoh('contoh_hapus', 'Data contoh dihapus');
 };
 $('#btnCobaEmail').onclick = async () => {
   $('#btnCobaEmail').disabled = true;

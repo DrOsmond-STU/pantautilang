@@ -45,6 +45,9 @@ function validasi(v) {
   return { data: { plat, rangka, mesin, kendaraan: t(v.kendaraan), pemilik: t(v.pemilik), catatan: t(v.catatan) } };
 }
 
+// Data contoh ditandai server lewat id. Tidak pernah dikirim ke ETLE.
+const contoh = (v) => v.id.startsWith('contoh');
+
 // Perlu dicek: aktif, datanya tidak bermasalah, dan hasil terakhir sudah lewat batas
 function perluCek(v, settings, now = Date.now()) {
   if (!v.aktif || v.status === 'beda') return false;

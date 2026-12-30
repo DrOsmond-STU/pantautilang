@@ -7,6 +7,9 @@ PERAN DAN HAK AKSES
 - Admin: semua halaman dan fitur. Anggota: mengelola kendaraan, mengecek, dan mencatat tindak lanjut. Pemantau: hanya melihat.
 - Ubah peran seseorang di menu Pengguna. Ubah hak tiap peran atau buat peran baru di menu Hak akses.
 
+DATA CONTOH
+Admin bisa mengisi semua menu dengan data karangan lewat Pengaturan aplikasi, "Isi data contoh". Hapus lagi dengan "Hapus data contoh" sebelum aplikasi dipakai sungguhan.
+
 LAPORAN
 1. Buka menu Laporan. Pilih jenis: kondisi kendaraan, riwayat pengecekan, atau konfirmasi dan penyelesaian tilang.
 2. Atur tanggal dan status, atau ketik di kolom Cari.

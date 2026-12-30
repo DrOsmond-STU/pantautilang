@@ -150,8 +150,10 @@ function gambar() {
   const jam = state.ekstensi?.alarm && new Date(state.ekstensi.alarm).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   $('#rinci').textContent = [t ? `${t} kendaraan punya tilang yang belum selesai.` : '', b ? `${b} data tidak cocok, periksa nomor rangka dan mesinnya.` : '',
     `Cek ulang tiap ${lama(state.settings.ulangMenit)}.`, jam ? `Pengingat berikutnya pukul ${jam}.` : ''].filter(Boolean).join(' ');
-  $('#btnMulai').disabled = !n && !state.ekstensi?.sesi;
-  $('#btnMulai').textContent = state.ekstensi?.sesi ? 'Lanjutkan sesi' : n ? `Mulai cek ${n} kendaraan` : 'Mulai cek';
+  const nAsli = semua.filter((v) => SARING.tempo[1](v) && !contoh(v)).length, nContoh = semua.filter(contoh).length;
+  if (nContoh) $('#rinci').append(` Termasuk ${nContoh} data contoh, yang tidak dikirim ke ETLE.`);
+  $('#btnMulai').disabled = !nAsli && !state.ekstensi?.sesi;
+  $('#btnMulai').textContent = state.ekstensi?.sesi ? 'Lanjutkan sesi' : nAsli ? `Mulai cek ${nAsli} kendaraan` : 'Mulai cek';
 
   $('#saring').replaceChildren(...Object.entries(SARING).map(([k, [nama, f]]) => {
     const b = tombol(`${nama} ${semua.filter(f).length}`, () => { state.saring = k; gambar(); });
@@ -200,6 +202,7 @@ function baris(v) {
 }
 
 async function mulai(ids) {
+  if (ids?.length && ids.every((id) => contoh({ id }))) return pesan('Ini data contoh, jadi tidak dikirim ke ETLE.');
   if (!state.ekstensi) return $('#dlgPasang').showModal();
   const r = await ekstensi('mulai', ids);
   if (!r) pesan('Ekstensi tidak menjawab. Muat ulang halaman ini.');

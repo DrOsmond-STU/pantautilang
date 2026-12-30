@@ -113,7 +113,8 @@ $('#btnLapPdf').onclick = async () => {
   const l = lapKini(), baris = saringLaporan(), { nama, instansi } = state.aplikasi;
   if (!baris.length) return;
   const d = new jspdf.jsPDF({ orientation: 'landscape', format: 'a4', compress: true }), lebar = d.internal.pageSize.getWidth(), tinggi = d.internal.pageSize.getHeight();
-  const saring = [fLap.status.value && `${l.kolom.find((k) => k[2] === 'status')[0]}: ${l.status[fLap.status.value]}`, fLap.cari.value.trim() && `Pencarian: "${fLap.cari.value.trim()}"`].filter(Boolean).join('; ');
+  const saring = [fLap.status.value && `${l.kolom.find((k) => k[2] === 'status')[0]}: ${l.status[fLap.status.value]}`, fLap.cari.value.trim() && `Pencarian: "${fLap.cari.value.trim()}"`].filter(Boolean);
+  if (baris.some((r) => r.plat.startsWith('XX '))) saring.unshift('Memuat data contoh, bukan data sebenarnya');
   let y = 11;
   const tulis = (t, ukuran, tebal, warna) => {
     d.setFont('helvetica', tebal ? 'bold' : 'normal').setFontSize(ukuran).setTextColor(warna);
@@ -123,7 +124,7 @@ $('#btnLapPdf').onclick = async () => {
   tulis(`Laporan ${l.nama.toLowerCase()}`, 15, true, '#344767');
   tulis(periodeLaporan(), 9, false, '#344767');
   tulis(`${angka(baris.length)} data: ${jumlahStatus(baris)}`, 9, false, '#344767');
-  if (saring) tulis(saring, 9, false, '#344767');
+  if (saring.length) tulis(saring.join('; '), 9, false, '#344767');
   d.autoTable({
     startY: y + 5, margin: { left: 14, right: 14, bottom: 16 }, theme: 'grid', rowPageBreak: 'avoid',
     styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, textColor: '#344767', lineColor: '#d9dee6', lineWidth: 0.1, overflow: 'linebreak' },
