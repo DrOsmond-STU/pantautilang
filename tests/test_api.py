@@ -94,12 +94,18 @@ with Server() as s:
     assert 'sendiri' in a('pengguna_aktif', id=ada['admin']['id'], aktif=False)['error']
     # Peran: hak dibaca ulang tiap permintaan, dan tidak ada yang bisa menaikkan haknya sendiri
     pr = {p['kode']: p for p in a('peran')['peran']}
-    cocok((sorted(pr), len(pr['admin']['izin']), pr['anggota']['pengguna']), (['admin', 'anggota', 'pemantau'], 10, 1))
+    cocok((sorted(pr), len(pr['admin']['izin']), pr['anggota']['pengguna']), (['admin', 'anggota', 'pemantau'], 11, 1))
     idc = ada['citra']['id']
     cocok(a('pengguna_peran', id=idc, peran='pemantau'), {'ok': True})
-    d2 = b('data'); cocok((d2['saya']['peranNama'], d2['saya']['izin'], len(d2['vehicles'])), ('Pemantau', ['lihat_ringkasan', 'lihat_kendaraan'], 2))
+    d2 = b('data'); cocok((d2['saya']['peranNama'], d2['saya']['izin'], len(d2['vehicles'])), ('Pemantau', ['lihat_ringkasan', 'lihat_eksekutif', 'lihat_kendaraan'], 2))
     for t in ('simpan', 'impor', 'hapus', 'aktif', 'antrean', 'hasil', 'tangani', 'tangani_hapus'): assert 'tidak punya hak' in b(t)['error'], t
     cocok(b('tempo')['n'], 0); assert 'history' in b('riwayat', id=x['id'])
+    # Dari versi 3: hak Ringkasan eksekutif mengikuti hak Dashboard, sekali saja
+    s.sql("UPDATE peran SET izin = '[\"lihat_ringkasan\"]' WHERE kode = 'pemantau'; UPDATE peran SET izin = '[\"lihat_kendaraan\"]' WHERE kode = 'anggota'; UPDATE setelan SET nilai = '3' WHERE kunci = 'versi_skema'")
+    cocok(b('data')['saya']['izin'], ['lihat_ringkasan', 'lihat_eksekutif'])
+    cocok(next(p for p in a('peran')['peran'] if p['kode'] == 'anggota')['izin'], ['lihat_kendaraan'])
+    a('peran_simpan', kode='pemantau', nama='Pemantau', izin=['lihat_ringkasan']); cocok(b('data')['saya']['izin'], ['lihat_ringkasan'])
+    a('peran_simpan', kode='anggota', nama='Anggota', izin=pr['anggota']['izin'])
     cocok(a('peran_simpan', nama='Ringkas', izin=['lihat_ringkasan', 'ngawur']), {'ok': True})
     ringkas = next(p for p in a('peran')['peran'] if p['nama'] == 'Ringkas'); cocok(ringkas['izin'], ['lihat_ringkasan'])
     a('pengguna_peran', id=idc, peran=ringkas['kode'])

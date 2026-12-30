@@ -40,18 +40,21 @@ Mengikuti Soft UI Dashboard (Creative Tim, MIT): latar abu sangat muda, kartu pu
 
 ## Layar
 
-### 0. Ringkasan (`gambar/9-ringkasan.png`)
+### 0. Dashboard (`gambar/9-ringkasan.png`)
 
-Halaman pertama yang terbuka setelah masuk, untuk pimpinan yang perlu tahu kondisi tanpa membaca tabel. Semua bagian selalu tampil. Bila belum ada kendaraan, angkanya nol dan ringkasan berisi ajakan Impor Excel. Angka utama berada paling atas.
+Halaman pertama yang terbuka setelah masuk, untuk pimpinan yang perlu tahu kondisi tanpa membaca tabel. Semua bagian selalu tampil. Bila belum ada kendaraan, angkanya nol. Angka utama berada paling atas.
 
-- **Ringkasan eksekutif:** satu kalimat kesimpulan, lalu Kondisi, Kelengkapan, 30 hari terakhir, dan Tindak lanjut. Bila pengecekan belum lengkap, kesimpulan mengatakannya dan tidak menyebut "aman".
 - **Angka utama:** dipantau, tilang belum selesai, perlu dicek, hasil terkini.
 - **Status kendaraan:** batang mendatar; klik untuk membuka halaman Kendaraan dengan saringan itu.
 - **Pengecekan 6 bulan terakhir:** batang bertumpuk, dengan legenda, keterangan saat disorot, dan tabel. Di atas bidang gelap: abu muda untuk yang tanpa catatan tilang, merah muda untuk yang ada tilang.
 - **Tilang yang belum selesai:** 10 catatan terlama, dengan tombol Tindak lanjut.
 - **Konfirmasi dan penyelesaian tilang:** 10 catatan terbaru berisi tindakan, tanggal, PIC, dan catatan; bisa diekspor ke Excel.
 - **Tindak lanjut (`gambar/10-tindak-lanjut.png`):** pilih Dikonfirmasi, Dibayar, atau Diselesaikan tanpa pembayaran, lalu tanggal dan PIC. Juga bisa dibuka dari halaman Kendaraan dan dari Riwayat.
-- **Cetak:** hanya isi tab, tanpa tombol dan navigasi.
+- **Cetak:** tombol di kepala halaman, juga di Ringkasan eksekutif. Hanya isi halaman, tanpa tombol dan navigasi.
+
+### 0b. Ringkasan eksekutif (`gambar/13-ringkasan-eksekutif.png`)
+
+Menu dan hak akses sendiri, tidak ditaruh di Dashboard. Isinya satu kalimat kesimpulan, lalu Kondisi, Kelengkapan, 30 hari terakhir, dan Tindak lanjut. Bila pengecekan belum lengkap, kesimpulan mengatakannya dan tidak menyebut "aman". Bila belum ada kendaraan, berisi ajakan Impor Excel.
 
 ### 1. Kendaraan (`gambar/1-dashboard.png`)
 

@@ -74,7 +74,9 @@ with Server() as server, sync_playwright() as p:
     for k, v in dict(nama='Admin Uji', akun='admin', sandi='rahasia-1234').items(): a.fill(f'[name={k}]', v)
     a.click('button.utama')
     a.wait_for_selector('text=Belum ada kendaraan')
-    assert a.is_visible('#btnImporRingkas') and a.is_visible('#grafikStatus'); cocok(a.locator('#angka .kartu').count(), 4)
+    assert a.is_visible('#grafikStatus') and not a.is_visible('#judulRingkas')
+    a.click('#tabEksekutif'); assert a.is_visible('#btnImporRingkas') and a.is_visible('#btnCetak') and not a.is_visible('#grafikStatus'); foto(a, '13-ringkasan-eksekutif.png')
+    a.click('#tabRingkasan'); cocok(a.locator('#angka .kartu').count(), 4)
     if GAMBAR: a.screenshot(path=str(TMP.parent / 'kosong.png'))
     assert not a.is_visible('#pasang'), 'ekstensi tidak terdeteksi'
 
@@ -178,6 +180,7 @@ with Server() as server, sync_playwright() as p:
         server.sql("INSERT INTO penanganan (vid,plat,tahap,tanggal,pic,catatan,dibuat,oleh,oleh_id) SELECT MD5(n),CONCAT('B ',2000+n,' KTR'),t,'2026-01-20','Contoh PIC',IF(t='bayar','Bukti contoh',''),UNIX_TIMESTAMP()*1000+n,'Uji',1 FROM (SELECT 14 n,'konfirmasi' t UNION SELECT 21,'konfirmasi' UNION SELECT 28,'bayar' UNION SELECT 35,'selesai') x")
         a.reload(); a.click('#tabRingkasan'); a.wait_for_timeout(500)
         a.screenshot(path=str(ROOT / 'docs/gambar/9-ringkasan.png'), full_page=True)
+        a.click('#tabEksekutif'); a.wait_for_timeout(200); foto(a, '13-ringkasan-eksekutif.png'); a.click('#tabRingkasan')
         a.set_viewport_size({'width': 390, 'height': 800}); a.click('#btnMenu'); a.wait_for_timeout(300); a.screenshot(path=str(TMP.parent / 'menu.png')); a.click('#tabRingkasan'); a.wait_for_timeout(300); a.screenshot(path=str(TMP.parent / 'sempit.png'), full_page=True)
         cocok(a.evaluate('document.documentElement.scrollWidth'), 390)
         a.set_viewport_size({'width': 1280, 'height': 720})
@@ -191,7 +194,7 @@ with Server() as server, sync_playwright() as p:
     a.wait_for_timeout(300); foto(a, '7-pengguna.png'); cocok(a.input_value('#formPengguna [name=peran]'), 'anggota')
     a.click('#tabPeran'); a.wait_for_selector('#matriks >> text=Pemantau')
     a.fill('#formPeran [name=nama]', 'Petugas'); a.select_option('#formPeran [name=salin]', label='Pemantau'); a.click('#formPeran .utama')
-    a.wait_for_selector('#matriks >> text=Petugas'); a.check('[aria-label="Catat tindak lanjut tilang untuk Petugas"]'); a.uncheck('[aria-label="Ringkasan untuk Petugas"]')
+    a.wait_for_selector('#matriks >> text=Petugas'); a.check('[aria-label="Catat tindak lanjut tilang untuk Petugas"]'); a.uncheck('[aria-label="Dashboard untuk Petugas"]'); a.uncheck('[aria-label="Ringkasan eksekutif untuk Petugas"]')
     assert a.is_disabled('[aria-label="Pengguna untuk Admin"]')
     a.click('#btnSimpanPeran'); a.wait_for_selector('text=Hak akses disimpan'); assert a.is_checked('[aria-label="Catat tindak lanjut tilang untuk Petugas"]')
     a.set_viewport_size({'width': 1280, 'height': 960}); a.evaluate('scrollTo(0, 0)'); a.wait_for_timeout(200); foto(a, '11-hak-akses.png'); a.set_viewport_size({'width': 1280, 'height': 720})

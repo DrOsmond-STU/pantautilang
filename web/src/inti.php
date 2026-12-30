@@ -5,10 +5,11 @@ declare(strict_types=1);
 const STATUS_HASIL = ['aman', 'tilang', 'beda'];
 const SETELAN_AWAL = ['ingatMenit' => 30, 'ulangMenit' => 1440, 'notifikasi' => true];
 const TAHAP = ['konfirmasi', 'bayar', 'selesai'];
-const VERSI_SKEMA = '3'; // naikkan setiap kali skema() berubah
+const VERSI_SKEMA = '4'; // naikkan setiap kali skema() berubah
 // Hak akses: kode => [kelompok, nama]. Peran "admin" selalu punya semuanya.
 const IZIN = [
-    'lihat_ringkasan' => ['Halaman', 'Ringkasan'],
+    'lihat_ringkasan' => ['Halaman', 'Dashboard'],
+    'lihat_eksekutif' => ['Halaman', 'Ringkasan eksekutif'],
     'lihat_kendaraan' => ['Halaman', 'Kendaraan'],
     'atur_jadwal' => ['Halaman', 'Jadwal pengecekan'],
     'kelola_pengguna' => ['Halaman', 'Pengguna'],
@@ -21,8 +22,8 @@ const IZIN = [
 ];
 const PERAN_AWAL = [
     'admin' => ['Admin', []],
-    'anggota' => ['Anggota', ['lihat_ringkasan', 'lihat_kendaraan', 'ubah_kendaraan', 'hapus_kendaraan', 'cek', 'tangani']],
-    'pemantau' => ['Pemantau', ['lihat_ringkasan', 'lihat_kendaraan']],
+    'anggota' => ['Anggota', ['lihat_ringkasan', 'lihat_eksekutif', 'lihat_kendaraan', 'ubah_kendaraan', 'hapus_kendaraan', 'cek', 'tangani']],
+    'pemantau' => ['Pemantau', ['lihat_ringkasan', 'lihat_eksekutif', 'lihat_kendaraan']],
 ];
 const UMUR_SESI = 30 * 86400;
 
@@ -79,6 +80,13 @@ function skema(): void {
     ] as $sql) db()->exec($sql . ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
     if (!q('SELECT 1 FROM peran LIMIT 1')->fetch()) {
         foreach (PERAN_AWAL as $kode => [$nama, $izin]) q('INSERT IGNORE INTO peran (kode, nama, izin) VALUES (?,?,?)', [$kode, $nama, json_encode($izin)]);
+    }
+    // Versi 4 memisahkan Ringkasan eksekutif dari Dashboard; peran yang tadinya bisa melihatnya tetap bisa
+    if (q("SELECT nilai FROM setelan WHERE kunci = 'versi_skema'")->fetchColumn() === '3') {
+        foreach (q('SELECT kode, izin FROM peran')->fetchAll() as $p) {
+            $izin = (array) json_decode($p['izin'], true);
+            if (in_array('lihat_ringkasan', $izin, true)) q('UPDATE peran SET izin = ? WHERE kode = ?', [json_encode(array_values(array_unique([...$izin, 'lihat_eksekutif']))), $p['kode']]);
+        }
     }
     q("REPLACE INTO setelan (kunci, nilai) VALUES ('versi_skema', ?)", [VERSI_SKEMA]);
 }

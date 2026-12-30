@@ -157,7 +157,7 @@ $aksi = [
         q('DELETE FROM sesi WHERE pengguna_id = ? AND token <> ?', [$saya['id'], hashSesi()]);
         return ['ok' => true];
     },
-    'data' => fn (array $m, array $saya): array => !bisa($saya, 'lihat_ringkasan', 'lihat_kendaraan')
+    'data' => fn (array $m, array $saya): array => !bisa($saya, 'lihat_ringkasan', 'lihat_eksekutif', 'lihat_kendaraan')
         ? ['saya' => $saya, 'settings' => setelan(), 'ringkasan' => ['sejak' => (object) [], 'baru' => 0, 'selesai' => 0, 'bulan' => []], 'vehicles' => [], 'penanganan' => []]
         : ['saya' => $saya, 'settings' => setelan(), 'ringkasan' => ringkasan(),
         // Tanpa hak halaman Kendaraan, nomor rangka, mesin, dan teks hasil tidak ikut dikirim

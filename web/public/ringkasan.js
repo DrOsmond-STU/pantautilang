@@ -1,4 +1,4 @@
-// Tab Ringkasan: ringkasan eksekutif, angka utama, dan grafik. Dipanggil gambar() di app.js.
+// Halaman Dashboard (angka utama, grafik, daftar) dan Ringkasan eksekutif. Dipanggil gambar() di app.js.
 const angka = (n) => n.toLocaleString('id-ID');
 const persen = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const HARI = 86400000;

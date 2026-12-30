@@ -91,7 +91,8 @@ function tampil() {
 
 // Halaman dan hak yang membukanya. Ini hanya mengatur tampilan; server memeriksa hak pada setiap permintaan.
 const HALAMAN = {
-  ringkasan: ['Ringkasan', 'lihat_ringkasan', '#hlmRingkasan'],
+  ringkasan: ['Dashboard', 'lihat_ringkasan', '#hlmRingkasan'],
+  'ringkasan-eksekutif': ['Ringkasan eksekutif', 'lihat_eksekutif', '#hlmEksekutif'],
   kendaraan: ['Kendaraan', 'lihat_kendaraan', '#hlmKendaraan'],
   jadwal: ['Jadwal', 'atur_jadwal', '#hlmJadwal'],
   pengguna: ['Pengguna', 'kelola_pengguna', '#hlmPengguna'],
@@ -126,6 +127,7 @@ function gambarKerangka() {
   $('#namaAkun').replaceChildren(state.saya.nama, el('small', '', state.saya.peranNama || 'Tanpa peran'));
   const data = kini === 'ringkasan' || kini === 'kendaraan';
   $('#btnImpor').hidden = $('#btnTambah').hidden = !data || !bisa('ubah_kendaraan');
+  $('#btnCetak').hidden = kini !== 'ringkasan' && kini !== 'ringkasan-eksekutif';
   $('#kondisi').hidden = !data;
   $('#pasang').hidden = !data || !!state.ekstensi || !bisa('cek');
   // Isian pengaturan dimuat sekali saat halamannya dibuka, supaya pembaruan berkala tidak menimpa ketikan
@@ -151,7 +153,7 @@ function gambar() {
     return b;
   }));
 
-  if (kini === 'ringkasan') gambarRingkasan();
+  if (kini === 'ringkasan' || kini === 'ringkasan-eksekutif') gambarRingkasan();
   if (kini !== 'kendaraan') return;
   $('#hlmKendaraan .tabel').classList.toggle('tanpaPilih', !bisa('cek') && !bisa('hapus_kendaraan'));
 

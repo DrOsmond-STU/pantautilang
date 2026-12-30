@@ -17,7 +17,7 @@ Form "Cek Data" dilindungi Cloudflare Turnstile ("Verifikasi bahwa Anda adalah m
 
 | Berkas | Isi |
 |---|---|
-| `web/public/` | Folder web: `index.html`, `app.css`, `app.js` (kerangka, halaman Kendaraan, dialog), `ringkasan.js` (halaman Ringkasan), `akses.js` (halaman Jadwal, Pengguna, Hak akses), `masuk.html`, `masuk.js`, `common.js` |
+| `web/public/` | Folder web: `index.html`, `app.css`, `app.js` (kerangka, halaman Kendaraan, dialog), `ringkasan.js` (halaman Dashboard dan Ringkasan eksekutif), `akses.js` (halaman Jadwal, Pengguna, Hak akses), `masuk.html`, `masuk.js`, `common.js` |
 | `web/public/api.php` | Satu pintu untuk semua data. Pesan JSON `{ t: 'nama_aksi', ... }` |
 | `web/public/ekstensi.php` | Membuat zip ekstensi dari folder `ekstensi/`, hanya untuk yang sudah masuk |
 | `web/src/inti.php` | Koneksi, skema tabel, sesi masuk, `validasi()` |

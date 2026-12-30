@@ -31,7 +31,7 @@ MENGECEK
 MENCATAT PENYELESAIAN TILANG
 1. Klik "Tindak lanjut" pada kendaraan yang ada tilangnya.
 2. Pilih Dikonfirmasi, Dibayar, atau Diselesaikan tanpa pembayaran. Isi tanggal dan PIC.
-3. Catatannya tampil di halaman Ringkasan dan bisa diekspor ke Excel.
+3. Catatannya tampil di Dashboard dan bisa diekspor ke Excel.
 
 Data kendaraan terlihat oleh semua pengguna yang punya akun.
 Aplikasi ini bukan milik kepolisian. Hasil resmi ada di https://etle-pmj.id
