@@ -9,7 +9,8 @@ const APLIKASI_AWAL = ['nama' => 'Pantau Tilang', 'instansi' => '', 'emailAktif'
     'emailRingkas' => 'harian', 'emailJam' => 7, 'suratRiwayat' => 0, 'suratTangani' => 0, 'suratRingkas' => '', 'suratJalan' => 0, 'suratGalat' => 0];
 // Bisa diganti lewat 'alamat' dan 'email_dari' di berkas pengaturan server
 const ALAMAT_WEB = 'https://tilang.semestateknologiutama.com';
-const EMAIL_DARI = 'noreply@tilang.semestateknologiutama.com';
+// Domain utama, bukan subdomain: hanya SPF domain utama yang mengizinkan relay email hosting (MailChannels)
+const EMAIL_DARI = 'noreply@semestateknologiutama.com';
 const TAHAP = ['konfirmasi', 'bayar', 'selesai'];
 const VERSI_SKEMA = '5'; // naikkan setiap kali skema() berubah
 // Hak akses: kode => [kelompok, nama]. Peran "admin" selalu punya semuanya.
