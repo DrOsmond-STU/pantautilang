@@ -7,6 +7,11 @@ PERAN DAN HAK AKSES
 - Admin: semua halaman dan fitur. Anggota: mengelola kendaraan, mengecek, dan mencatat tindak lanjut. Pemantau: hanya melihat.
 - Ubah peran seseorang di menu Pengguna. Ubah hak tiap peran atau buat peran baru di menu Hak akses.
 
+NOTIFIKASI EMAIL
+1. Buka menu Pengaturan aplikasi (Admin, atau peran yang diberi hak).
+2. Centang "Kirim notifikasi lewat email", isi alamat penerima, pilih jenis notifikasi, lalu simpan.
+3. Klik "Kirim email percobaan". Bila tidak muncul, periksa folder spam.
+
 MEMASANG EKSTENSI (Chrome atau Edge di komputer)
 1. Di aplikasi web, klik "Pasang ekstensi", lalu unduh. Ekstrak ke folder tetap dan jangan hapus folder itu.
 2. Buka chrome://extensions (di Edge: edge://extensions).

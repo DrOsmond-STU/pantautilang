@@ -6,4 +6,7 @@ return [
     'pass' => 'SANDI_DB',
     // Untuk membuat admin pertama lewat masuk.html#buat=TOKEN. Tidak berlaku lagi setelah ada pengguna.
     'token_awal' => '',
+    // Opsional: alamat aplikasi dan alamat pengirim pada email notifikasi
+    // 'alamat' => 'https://contoh.com',
+    // 'email_dari' => 'noreply@contoh.com',
 ];

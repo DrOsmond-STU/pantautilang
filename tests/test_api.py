@@ -10,6 +10,7 @@ V = dict(plat='b1234abc', rangka='MHKA1BA1JKK012345', mesin='1NRF-0123-45', kend
 with Server() as s:
     a = Klien(s.url)
     # Belum masuk
+    cocok(a('identitas'), {'nama': 'Pantau Tilang', 'instansi': ''})
     cocok(a('data')['masuk'], True); cocok(a.kode, 401)
     assert 'tidak berlaku' in a('buat_admin', token='salah', akun='admin', sandi='rahasia-1234')['error']
     assert 'tidak berlaku' in a('buat_admin', token=['x'], akun='admin', sandi='rahasia-1234')['error']
@@ -87,14 +88,14 @@ with Server() as s:
     assert 'buat sendiri' in b('tangani_hapus', id=p['id'])['error']
     cocok(b('tangani', **{**bayar, 'tahap': 'konfirmasi'}), {'ok': True})
     cocok(b('tangani_hapus', id=b('data')['penanganan'][0]['id']), {'ok': True}); cocok(len(a('data')['penanganan']), 1)
-    for t in ('setelan', 'pengguna', 'pengguna_tambah', 'pengguna_aktif', 'pengguna_sandi', 'pengguna_peran', 'peran', 'peran_simpan', 'peran_hapus'):
+    for t in ('setelan', 'aplikasi', 'aplikasi_simpan', 'email_coba', 'pengguna', 'pengguna_tambah', 'pengguna_aktif', 'pengguna_sandi', 'pengguna_peran', 'peran', 'peran_simpan', 'peran_hapus'):
         assert 'tidak punya hak' in b(t)['error']
     ada = {p['akun']: p for p in a('pengguna')['pengguna']}
     assert 'sandi' not in ada['citra']
     assert 'sendiri' in a('pengguna_aktif', id=ada['admin']['id'], aktif=False)['error']
     # Peran: hak dibaca ulang tiap permintaan, dan tidak ada yang bisa menaikkan haknya sendiri
     pr = {p['kode']: p for p in a('peran')['peran']}
-    cocok((sorted(pr), len(pr['admin']['izin']), pr['anggota']['pengguna']), (['admin', 'anggota', 'pemantau'], 11, 1))
+    cocok((sorted(pr), len(pr['admin']['izin']), pr['anggota']['pengguna']), (['admin', 'anggota', 'pemantau'], 12, 1))
     idc = ada['citra']['id']
     cocok(a('pengguna_peran', id=idc, peran='pemantau'), {'ok': True})
     d2 = b('data'); cocok((d2['saya']['peranNama'], d2['saya']['izin'], len(d2['vehicles'])), ('Pemantau', ['lihat_ringkasan', 'lihat_eksekutif', 'lihat_kendaraan'], 2))
@@ -130,6 +131,37 @@ with Server() as s:
     a('pengguna_aktif', id=ada['citra']['id'], aktif=False)
     cocok(b('data')['masuk'], True); cocok(b.kode, 401)
     cocok(b('masuk', akun='citra', sandi='sandi-citra-2')['error'], 'Akun atau kata sandi salah.')
+
+    # Pengaturan aplikasi dan email
+    s.sql("ALTER TABLE setelan MODIFY nilai VARCHAR(100) NOT NULL; DELETE FROM setelan WHERE kunci LIKE 'surat%'; UPDATE setelan SET nilai = '4' WHERE kunci = 'versi_skema'")
+    p0 = a('aplikasi'); cocok((p0['nama'], p0['emailAktif'], p0['pengirimJalan']), ('Pantau Tilang', False, False)); assert not any(k.startswith('surat') for k in p0)
+    cocok(s.putaran(), []); cocok(a('aplikasi')['pengirimJalan'], True)
+    apl = dict(nama='Tilang\r\nBcc: x@x.id', instansi='PT Uji Jaya', emailAktif=True, emailPenerima='a@contoh.id; b@contoh.id,\na@contoh.id', emailTilang=True, emailTangani=True, emailRingkas='tidak', emailJam=0)
+    simpan = lambda **u: a('aplikasi_simpan', aplikasi={**apl, **u})
+    cocok(simpan(nama=' ')['error'], 'Isi nama aplikasi.'); assert 'minimal satu' in simpan(emailPenerima='')['error']
+    for e in ('salah', 'a@contoh.id\r\nBcc:x', '-f@'): assert 'tidak benar' in simpan(emailPenerima=e)['error'], e
+    assert 'Maksimal 20' in simpan(emailPenerima=','.join(f'u{i}@contoh.id' for i in range(21)))['error']; assert 'Pilih jadwal' in simpan(emailRingkas=['x'])['error']
+    banyak = ', '.join(f'penerima-panjang-{i}@contoh.id' for i in range(20)); cocok(simpan(emailPenerima=banyak), {'ok': True}); cocok(a('aplikasi')['emailPenerima'], banyak)  # lebih dari 100 huruf
+    cocok(simpan(), {'ok': True}); cocok(a('aplikasi')['emailPenerima'], 'a@contoh.id, b@contoh.id')
+    cocok(a('data')['aplikasi']['instansi'], 'PT Uji Jaya'); cocok(Klien(s.url)('identitas')['instansi'], 'PT Uji Jaya')
+    cocok(a('email_coba'), {'ok': True}); [(m, j, i)] = s.surat()
+    cocok((m['To'], m['Bcc'], j), ('a@contoh.id, b@contoh.id', None, '[Tilang Bcc: x@x.id] Email percobaan')); assert 'noreply@' in m['From'] and 'Admin Uji' in i and 'PT Uji Jaya' in i
+    simpan(nama='Pantau Tilang')
+    cocok(s.putaran(), [])  # kejadian lama tidak dikirim
+    a('hasil', **x | {'mesin': 'ABCDE'}, status='tilang'); a('hasil', **x | {'mesin': 'ABCDE'}, status='beda'); a('hasil', **x | {'mesin': 'ABCDE'}, status='tilang'); a('tangani', **bayar)
+    (s.tmp / 'tolak').touch(); cocok(s.putaran(), []); cocok(a('aplikasi')['gagalKirim'], True); assert 'menolak' in a('email_coba')['error']; (s.tmp / 'tolak').unlink()
+    [(m, j, i)] = s.putaran(); assert '1 tindak lanjut tilang dicatat' in j and 'B 1234 ABC (Avanza, Budi): Dibayar 31 Jan 2026, PIC Dewi. Catatan: Bukti 1' in i, i
+    cocok((s.putaran(), a('aplikasi')['gagalKirim']), ([], False))
+    # Hanya perubahan menjadi tilang yang dikirim, dan hanya jenis yang dipilih
+    a('hasil', **z, status='tilang'); [(m, j, i)] = s.putaran(); assert '1 kendaraan baru tercatat ada tilang' in j and 'B 7 Z' in i and 'B 1234' not in i, i
+    a('hasil', **z, status='tilang'); cocok(s.putaran(), [])
+    simpan(emailTilang=False); a('hasil', **z, status='aman'); a('hasil', **z, status='tilang'); cocok(s.putaran(), []); simpan(); cocok(s.putaran(), [])
+    # Ringkasan: jam yang sudah lewat berlaku besok; sekali sehari
+    simpan(emailRingkas='harian'); cocok(s.putaran(), [])
+    s.sql("UPDATE setelan SET nilai = '2026-01-01' WHERE kunci = 'suratRingkas'")
+    [(m, j, i)] = s.putaran(); assert '1 tilang belum selesai' in j and 'Tilang diselesaikan: 1' in i and '- B 7 Z' in i and '- B 1234' not in i, (j, i); cocok(s.putaran(), [])
+    simpan(emailAktif=False); a('hasil', **z, status='aman'); a('hasil', **z, status='tilang'); simpan(); cocok(s.putaran(), [])
+    a('peran_simpan', nama='Surat', izin=['atur_aplikasi']); cocok(next(p for p in a('peran')['peran'] if p['nama'] == 'Surat')['izin'], ['lihat_ringkasan', 'atur_aplikasi'])
 
     # Unduh ekstensi hanya setelah masuk
     unduh = lambda c: urllib.request.urlopen(urllib.request.Request(s.url + 'ekstensi.php', headers={'Cookie': c})).read()

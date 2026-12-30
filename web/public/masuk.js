@@ -20,3 +20,10 @@ form.onsubmit = async (e) => {
   } catch { galat.textContent = 'Server tidak bisa dihubungi. Periksa koneksi, muat ulang halaman, lalu coba lagi.'; }
   tombol.disabled = false;
 };
+// Nama aplikasi dan instansi dari pengaturan; bila gagal dimuat, nama bawaan tetap tampil
+fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pantau': '1' }, body: '{"t":"identitas"}' })
+  .then((r) => r.json()).then(({ nama, instansi }) => {
+    if (!nama) return;
+    document.querySelector('#namaApp').textContent = nama; document.title = `Masuk - ${nama}`;
+    const i = document.querySelector('#namaInstansi'); i.textContent = instansi; i.hidden = !instansi;
+  }).catch(() => {});

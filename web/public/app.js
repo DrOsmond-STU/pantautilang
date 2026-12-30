@@ -58,6 +58,7 @@ async function muat() {
   if (d.error) { if (!d.masuk) { pesan(d.error); gambar(); } return; }
   state.siap = true;
   state.saya = d.saya;
+  state.aplikasi = d.aplikasi;
   state.vehicles = d.vehicles.sort((a, b) => a.plat.localeCompare(b.plat, 'id', { numeric: true }));
   state.settings = d.settings;
   state.ringkasan = d.ringkasan;
@@ -96,7 +97,8 @@ const HALAMAN = {
   kendaraan: ['Kendaraan', 'lihat_kendaraan', '#hlmKendaraan'],
   jadwal: ['Jadwal', 'atur_jadwal', '#hlmJadwal'],
   pengguna: ['Pengguna', 'kelola_pengguna', '#hlmPengguna'],
-  'hak-akses': ['Hak akses', 'kelola_peran', '#hlmPeran']
+  'hak-akses': ['Hak akses', 'kelola_peran', '#hlmPeran'],
+  aplikasi: ['Pengaturan aplikasi', 'atur_aplikasi', '#hlmAplikasi']
 };
 const bisa = (izin) => !!state.saya?.izin.includes(izin);
 function halamanKini() {
@@ -120,7 +122,10 @@ function gambarKerangka() {
     const b = $(`[data-hlm="${k}"]`); b.hidden = !bisa(izin);
     k === kini ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   }
-  $('#judulAtur').hidden = !['atur_jadwal', 'kelola_pengguna', 'kelola_peran'].some(bisa);
+  $('#judulAtur').hidden = !['atur_jadwal', 'kelola_pengguna', 'kelola_peran', 'atur_aplikasi'].some(bisa);
+  const { nama, instansi } = state.aplikasi;
+  document.title = $('#namaApp').textContent = nama;
+  $('#namaInstansi').textContent = instansi || nama; $('#namaInstansi').classList.toggle('layar', !instansi);
   $('#hlmTanpaHak').hidden = !!kini;
   $('#judulHlm').textContent = kini ? HALAMAN[kini][0] : 'Tidak ada akses';
   document.querySelectorAll('[data-izin]').forEach((e) => { e.hidden = !bisa(e.dataset.izin); });
@@ -131,7 +136,7 @@ function gambarKerangka() {
   $('#kondisi').hidden = !data;
   $('#pasang').hidden = !data || !!state.ekstensi || !bisa('cek');
   // Isian pengaturan dimuat sekali saat halamannya dibuka, supaya pembaruan berkala tidak menimpa ketikan
-  if (kini !== halamanLama) { halamanLama = kini; ({ jadwal: isiJadwal, pengguna: gambarPengguna, 'hak-akses': muatPeran })[kini]?.(); }
+  if (kini !== halamanLama) { halamanLama = kini; ({ jadwal: isiJadwal, pengguna: gambarPengguna, 'hak-akses': muatPeran, aplikasi: muatAplikasi })[kini]?.(); }
   return kini;
 }
 

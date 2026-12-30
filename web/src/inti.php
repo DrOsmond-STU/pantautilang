@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 const STATUS_HASIL = ['aman', 'tilang', 'beda'];
 const SETELAN_AWAL = ['ingatMenit' => 30, 'ulangMenit' => 1440, 'notifikasi' => true];
+// Pengaturan aplikasi dan email. "surat..." adalah catatan pengirim, bukan isian pengguna.
+const APLIKASI_AWAL = ['nama' => 'Pantau Tilang', 'instansi' => '', 'emailAktif' => false, 'emailPenerima' => '', 'emailTilang' => true, 'emailTangani' => true,
+    'emailRingkas' => 'harian', 'emailJam' => 7, 'suratRiwayat' => 0, 'suratTangani' => 0, 'suratRingkas' => '', 'suratJalan' => 0, 'suratGalat' => 0];
+// Bisa diganti lewat 'alamat' dan 'email_dari' di berkas pengaturan server
+const ALAMAT_WEB = 'https://tilang.semestateknologiutama.com';
+const EMAIL_DARI = 'noreply@tilang.semestateknologiutama.com';
 const TAHAP = ['konfirmasi', 'bayar', 'selesai'];
-const VERSI_SKEMA = '4'; // naikkan setiap kali skema() berubah
+const VERSI_SKEMA = '5'; // naikkan setiap kali skema() berubah
 // Hak akses: kode => [kelompok, nama]. Peran "admin" selalu punya semuanya.
 const IZIN = [
     'lihat_ringkasan' => ['Halaman', 'Dashboard'],
@@ -14,6 +20,7 @@ const IZIN = [
     'atur_jadwal' => ['Halaman', 'Jadwal pengecekan'],
     'kelola_pengguna' => ['Halaman', 'Pengguna'],
     'kelola_peran' => ['Halaman', 'Hak akses'],
+    'atur_aplikasi' => ['Halaman', 'Pengaturan aplikasi dan email'],
     'ubah_kendaraan' => ['Fitur', 'Tambah, ubah, dan impor kendaraan'],
     'hapus_kendaraan' => ['Fitur', 'Hapus kendaraan'],
     'cek' => ['Fitur', 'Cek tilang dan catat hasilnya'],
@@ -76,8 +83,12 @@ function skema(): void {
             tanggal DATE NOT NULL, pic VARCHAR(100) NOT NULL, catatan VARCHAR(200) NOT NULL,
             dibuat BIGINT NOT NULL, oleh VARCHAR(100) NOT NULL, oleh_id INT NOT NULL, INDEX (vid))",
         "CREATE TABLE IF NOT EXISTS peran (kode VARCHAR(10) PRIMARY KEY, nama VARCHAR(60) NOT NULL UNIQUE, izin TEXT NOT NULL)",
-        "CREATE TABLE IF NOT EXISTS setelan (kunci VARCHAR(30) PRIMARY KEY, nilai VARCHAR(100) NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS setelan (kunci VARCHAR(30) PRIMARY KEY, nilai TEXT NOT NULL)",
     ] as $sql) db()->exec($sql . ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    db()->exec('ALTER TABLE setelan MODIFY nilai TEXT NOT NULL'); // sebelum versi 5: VARCHAR(100)
+    // Yang sudah tercatat sebelum fitur email ada tidak dikirim
+    q("INSERT IGNORE INTO setelan (kunci, nilai) SELECT 'suratRiwayat', COALESCE(MAX(id), 0) FROM riwayat");
+    q("INSERT IGNORE INTO setelan (kunci, nilai) SELECT 'suratTangani', COALESCE(MAX(id), 0) FROM penanganan");
     if (!q('SELECT 1 FROM peran LIMIT 1')->fetch()) {
         foreach (PERAN_AWAL as $kode => [$nama, $izin]) q('INSERT IGNORE INTO peran (kode, nama, izin) VALUES (?,?,?)', [$kode, $nama, json_encode($izin)]);
     }
@@ -174,6 +185,20 @@ function setelan(): array {
     foreach (q('SELECT kunci, nilai FROM setelan') as $r) if (isset($s[$r['kunci']])) $s[$r['kunci']] = (int) $r['nilai'];
     $s['notifikasi'] = (bool) $s['notifikasi'];
     return $s;
+}
+
+function aplikasi(): array {
+    $s = APLIKASI_AWAL;
+    foreach (q('SELECT kunci, nilai FROM setelan') as $r) {
+        if (isset($s[$r['kunci']])) { $n = $r['nilai']; settype($n, gettype(APLIKASI_AWAL[$r['kunci']])); $s[$r['kunci']] = $n; }
+    }
+    return $s;
+}
+
+function identitas(): array { return array_intersect_key(aplikasi(), ['nama' => 1, 'instansi' => 1]); }
+
+function simpanSetelan(array $isi): void {
+    foreach ($isi as $k => $n) q('REPLACE INTO setelan (kunci, nilai) VALUES (?, ?)', [$k, is_bool($n) ? (string) (int) $n : (string) $n]);
 }
 
 function periksaSandi(mixed $s): string {

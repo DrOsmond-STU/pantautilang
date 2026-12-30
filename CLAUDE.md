@@ -17,11 +17,13 @@ Form "Cek Data" dilindungi Cloudflare Turnstile ("Verifikasi bahwa Anda adalah m
 
 | Berkas | Isi |
 |---|---|
-| `web/public/` | Folder web: `index.html`, `app.css`, `app.js` (kerangka, halaman Kendaraan, dialog), `ringkasan.js` (halaman Dashboard dan Ringkasan eksekutif), `akses.js` (halaman Jadwal, Pengguna, Hak akses), `masuk.html`, `masuk.js`, `common.js` |
+| `web/public/` | Folder web: `index.html`, `app.css`, `app.js` (kerangka, halaman Kendaraan, dialog), `ringkasan.js` (halaman Dashboard dan Ringkasan eksekutif), `akses.js` (halaman Jadwal, Pengguna, Hak akses, Pengaturan aplikasi), `masuk.html`, `masuk.js`, `common.js` |
 | `web/public/api.php` | Satu pintu untuk semua data. Pesan JSON `{ t: 'nama_aksi', ... }` |
 | `web/public/ekstensi.php` | Membuat zip ekstensi dari folder `ekstensi/`, hanya untuk yang sudah masuk |
 | `web/src/inti.php` | Koneksi, skema tabel, sesi masuk, `validasi()` |
 | `web/src/aksi.php` | Aksi `$umum` (tanpa masuk) dan `$aksi`; hak tiap aksi ada di `HAK_AKSI` |
+| `web/src/surat.php` | Notifikasi email: isi surat dan `putaranSurat()` |
+| `web/src/kirim.php` | Dijalankan cron hosting tiap 10 menit untuk mengirim email |
 | `web/config.contoh.php` | Contoh pengaturan server |
 | `web/public/tema/` | Huruf dan gambar tema beserta lisensinya (Soft UI Dashboard, MIT). Jangan hapus `LISENSI.txt` |
 | `web/public/lib/xlsx.full.min.js` | SheetJS 0.20.3 dari paket npm `@e965/xlsx`. Jangan ganti dengan `xlsx` 0.18.5 di npm yang sudah usang |
@@ -42,6 +44,7 @@ kendaraan:   id, plat, rangka, mesin, kendaraan, pemilik, catatan, aktif, status
 riwayat:     vid, plat, at, status, info, oleh
 penanganan:  vid, plat, tahap konfirmasi|bayar|selesai, tanggal, pic, catatan, dibuat, oleh, oleh_id
 setelan:     ingatMenit 30, ulangMenit 1440, notifikasi 1     // berlaku untuk semua pengguna
+             juga pengaturan aplikasi dan email, lihat APLIKASI_AWAL
 pengguna:    akun, nama, sandi (bcrypt), peran (kode), aktif
 peran:       kode, nama, izin (JSON). Bawaan: admin, anggota, pemantau
 sesi:        token (hash SHA-256), pengguna_id, sampai
@@ -64,6 +67,7 @@ Waktu dalam milidetik. Status: `belum`, `aman`, `tilang`, `beda` (data tidak coc
 - Mengubah plat, rangka, atau mesin mengembalikan status ke `belum`.
 - Ringkasan: "tercatat sejak" adalah awal rentetan hasil `tilang` terakhir di riwayat; hasil `beda` di tengah tidak memutusnya. "Hasil terkini" adalah kendaraan aktif berstatus `aman` atau `tilang` yang belum jatuh tempo. Batas bulan memakai WIB. Hitungan riwayat ada di `ringkasan()` (`aksi.php`).
 - Tindak lanjut tilang (`penanganan`) tidak mengubah `status`; `kondisi()` di `common.js` menggabungkan keduanya. Konfirmasi berlaku selama rentetan tilang yang sama. Bayar atau selesai berlaku sampai pengecekan berikutnya: bila masih `tilang`, kendaraan kembali ke "Ada tilang". Catatan orang lain hanya bisa dihapus dengan hak `hapus_tangani`.
+- Email: riwayat dan penanganan dengan id sesudah `suratRiwayat` dan `suratTangani` dikumpulkan jadi satu surat; tanda itu baru digeser setelah surat diterima server email. Hanya perubahan menjadi `tilang` yang diberitahukan. Nomor rangka, mesin, dan teks hasil tidak dikirim lewat email.
 - Kalimat ringkasan eksekutif disusun dari angka yang tercatat. Jangan menambahkan dugaan, misalnya nilai denda.
 - Impor memperbarui plat yang sudah ada. Sel keterangan yang kosong tidak menghapus isi lama.
 - Nol di depan pada sel Excel atau CSV harus dipertahankan (`teksSel()` dan `raw: true`).
@@ -82,6 +86,7 @@ Waktu dalam milidetik. Status: `belum`, `aman`, `tilang`, `beda` (data tidak coc
 - Hak akses: daftar hak di `IZIN` (`inti.php`), hak tiap aksi di `HAK_AKSI` (`aksi.php`), halaman di `HALAMAN` (`app.js`). Aksi baru wajib didaftarkan di `HAK_AKSI`; yang tidak terdaftar ditolak. Menyembunyikan tombol bukan pengaman.
 - Peran `admin` selalu punya semua hak dan tidak bisa diubah. `wajibSetara()` mencegah orang memberi atau mengatur peran yang haknya melebihi miliknya.
 - Setiap permintaan ke `api.php` wajib membawa header `X-Pantau` (pelindung permintaan lintas situs).
+- `kondisi()` ada di `common.js` dan `surat.php`. Ubah keduanya bersamaan.
 - `validasi()` dan aturan jatuh tempo ada di `common.js` dan di `web/src`. Ubah keduanya bersamaan.
 - Perubahan sesi di ekstensi lewat antrean `serial()`, supaya tidak saling menimpa.
 - Ekstensi hanya menerima 5 karakter terakhir rangka dan mesin. Halaman ETLE hanya menerima kendaraan yang sedang dicek.

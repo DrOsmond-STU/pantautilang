@@ -28,15 +28,33 @@ class Server:
             time.sleep(.1)
         else: raise RuntimeError('MariaDB tidak menyala')
         (self.tmp / 'k.php').write_text(f"<?php return ['dsn'=>'mysql:unix_socket={self.sock};dbname=uji;charset=utf8mb4','user'=>'root','pass'=>'','token_awal'=>'{TOKEN}'];")
+        # Pengganti sendmail: surat ditulis ke berkas. Bila ada berkas "tolak", pengiriman gagal.
+        kirim = self.tmp / 'sendmail'
+        kirim.write_text(f'#!/bin/sh\n[ -e {self.tmp}/tolak ] && exit 75\ncat >> {self.tmp}/surat; printf "\\n=====\\n" >> {self.tmp}/surat\n'); kirim.chmod(0o755)
         self.port = port_kosong()
         self.url = f'http://127.0.0.1:{self.port}/'
         self.log = open(self.tmp / 'php.log', 'w')
-        self.php = subprocess.Popen(['php', '-S', f'127.0.0.1:{self.port}', '-t', str(ROOT / 'web/public')], stdout=self.log, stderr=self.log,
+        self.php = subprocess.Popen(['php', '-d', f'sendmail_path={self.tmp}/sendmail', '-S', f'127.0.0.1:{self.port}', '-t', str(ROOT / 'web/public')], stdout=self.log, stderr=self.log,
                                     env={**os.environ, 'TILANG_CONFIG': str(self.tmp / 'k.php'), 'PHP_CLI_SERVER_WORKERS': '4'}, start_new_session=True)
         for _ in range(100):
             try: socket.create_connection(('127.0.0.1', self.port), 1).close(); break
             except OSError: time.sleep(.05)
         return self
+
+    def putaran(self):
+        """Menjalankan pengirim email seperti cron, lalu mengembalikan surat baru sebagai (kepala, judul, isi)."""
+        r = subprocess.run(['php', '-d', f'sendmail_path={self.tmp}/sendmail', '-d', 'log_errors=1', '-d', 'error_log=/dev/stderr', str(ROOT / 'web/src/kirim.php')],
+                           env={**os.environ, 'TILANG_CONFIG': str(self.tmp / 'k.php')}, capture_output=True, text=True)
+        assert r.returncode == 0 and not r.stdout and not r.stderr, r.stdout + r.stderr
+        return self.surat()
+
+    def surat(self):
+        import email, email.policy
+        f = self.tmp / 'surat'
+        if not f.exists(): return []
+        semua = [email.message_from_string(x.strip(), policy=email.policy.default) for x in f.read_text().split('\n=====\n') if x.strip()]
+        f.unlink()
+        return [(m, str(m['Subject']), m.get_content()) for m in semua]
 
     def sql(self, q, db='uji'):
         return subprocess.run(['mariadb', '--no-defaults', f'--socket={self.sock}', '-uroot', '-e', q, *([db] if db else [])], capture_output=True).returncode == 0

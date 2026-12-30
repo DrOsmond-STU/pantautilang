@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pantau Tilang Kendaraan</title>
 <link rel="icon" href="icons/32.png">
-<link rel="stylesheet" href="app.css?v=3265af4047">
+<link rel="stylesheet" href="app.css?v=0cb748a6e8">
 </head>
 <body>
-<svg class="simbol" aria-hidden="true"><symbol id="i-ringkasan" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM15 4h5v5h-5zM15 13h5v7h-5zM4 15h7v5H4z"/></symbol><symbol id="i-dokumen" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5"/></symbol><symbol id="i-mobil" viewBox="0 0 24 24"><path d="M4 16v-4l2-6h12l2 6v4M3 16h18v3H3zM8 12h8"/></symbol><symbol id="i-jam" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2"/></symbol><symbol id="i-orang" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol><symbol id="i-perisai" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></symbol><symbol id="i-awas" viewBox="0 0 24 24"><path d="M12 4L2.5 20h19zM12 10v4M12 17h.01"/></symbol><symbol id="i-cek" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol></svg>
+<svg class="simbol" aria-hidden="true"><symbol id="i-ringkasan" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM15 4h5v5h-5zM15 13h5v7h-5zM4 15h7v5H4z"/></symbol><symbol id="i-dokumen" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5"/></symbol><symbol id="i-mobil" viewBox="0 0 24 24"><path d="M4 16v-4l2-6h12l2 6v4M3 16h18v3H3zM8 12h8"/></symbol><symbol id="i-jam" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2"/></symbol><symbol id="i-orang" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol><symbol id="i-perisai" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></symbol><symbol id="i-atur" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></symbol><symbol id="i-awas" viewBox="0 0 24 24"><path d="M12 4L2.5 20h19zM12 10v4M12 17h.01"/></symbol><symbol id="i-cek" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol></svg>
 <aside class="samping" id="samping">
-  <div class="merek"><img src="icons/128.png" alt="">Pantau Tilang</div>
+  <div class="merek"><img src="icons/128.png" alt=""><span id="namaApp">Pantau Tilang</span></div>
   <hr>
   <nav aria-label="Menu utama">
     <button id="tabRingkasan" data-hlm="ringkasan"><span class="kotak"><svg class="ikon" aria-hidden="true"><use href="#i-ringkasan"/></svg></span>Dashboard</button>
@@ -21,6 +21,7 @@
     <button id="tabJadwal" data-hlm="jadwal"><span class="kotak"><svg class="ikon" aria-hidden="true"><use href="#i-jam"/></svg></span>Jadwal</button>
     <button id="tabPengguna" data-hlm="pengguna"><span class="kotak"><svg class="ikon" aria-hidden="true"><use href="#i-orang"/></svg></span>Pengguna</button>
     <button id="tabPeran" data-hlm="hak-akses"><span class="kotak"><svg class="ikon" aria-hidden="true"><use href="#i-perisai"/></svg></span>Hak akses</button>
+    <button id="tabAplikasi" data-hlm="aplikasi"><span class="kotak"><svg class="ikon" aria-hidden="true"><use href="#i-atur"/></svg></span>Pengaturan aplikasi</button>
   </nav>
 </aside>
 <div id="tirai"></div>
@@ -28,7 +29,7 @@
 <header>
   <div class="judulAtas">
     <button id="btnMenu" aria-label="Buka menu" aria-controls="samping" aria-expanded="false"><svg class="ikon" aria-hidden="true"><use href="#i-menu"/></svg></button>
-    <div><p class="redup layar">Pantau Tilang</p><h1 id="judulHlm"></h1></div>
+    <div><p class="redup layar" id="namaInstansi">Pantau Tilang</p><h1 id="judulHlm"></h1></div>
   </div>
   <div class="aksiAtas">
     <button id="btnCetak">Cetak atau simpan PDF</button>
@@ -174,6 +175,30 @@
     </form></section>
   </div>
 
+  <form id="hlmAplikasi" hidden>
+    <section class="panel"><div class="isian">
+      <h2>Identitas</h2>
+      <label>Nama aplikasi <input name="nama" maxlength="40" autocomplete="off" required></label>
+      <label>Nama perusahaan atau instansi <input name="instansi" maxlength="100" autocomplete="off"></label>
+      <p class="redup">Tampil di menu, halaman masuk, cetakan, dan email.</p>
+    </div></section>
+    <section class="panel"><div class="isian">
+      <h2>Notifikasi email</h2>
+      <p class="redup" id="ketEmail" role="status"></p>
+      <label class="cek"><input name="emailAktif" type="checkbox"> Kirim notifikasi lewat email</label>
+      <label>Alamat penerima <textarea name="emailPenerima" rows="3" maxlength="4000" placeholder="nama@perusahaan.com, atasan@perusahaan.com" autocapitalize="none" spellcheck="false"></textarea></label>
+      <p class="redup">Pisahkan dengan koma, maksimal 20. Penerima tidak perlu punya akun, tetapi akan melihat nomor polisi, pemilik, dan alamat penerima lain.</p>
+      <label class="cek"><input name="emailTilang" type="checkbox"> Saat kendaraan baru tercatat ada tilang</label>
+      <label class="cek"><input name="emailTangani" type="checkbox"> Saat tilang dikonfirmasi, dibayar, atau diselesaikan</label>
+      <div class="dua">
+        <label>Ringkasan berkala <select name="emailRingkas"><option value="tidak">Tidak dikirim</option><option value="harian">Setiap hari</option><option value="mingguan">Setiap Senin</option></select></label>
+        <label>Mulai pukul (WIB) <select name="emailJam"></select></label>
+      </div>
+      <p class="galat" role="alert"></p>
+      <div class="kiri"><button class="utama">Simpan pengaturan</button><button type="button" id="btnCobaEmail">Kirim email percobaan</button></div>
+    </div></section>
+  </form>
+
   <section id="hlmTanpaHak" class="panel kosong" hidden><p>Peran Anda belum diberi hak akses ke halaman mana pun. Hubungi admin.</p></section>
 
   <p class="redup kaki">Data tersimpan di server dan terlihat oleh semua pengguna yang punya akun. Aplikasi ini bukan milik kepolisian; hasil resmi ada di etle-pmj.id.</p>
@@ -249,8 +274,8 @@
 <div id="pesan" role="status"></div>
 <script src="lib/xlsx.full.min.js?v=cc015130aa"></script>
 <script src="common.js?v=dd9333253a"></script>
-<script src="app.js?v=a465c0c10b"></script>
-<script src="akses.js?v=bc60d91682"></script>
+<script src="app.js?v=54ba6e35ae"></script>
+<script src="akses.js?v=497098f9d0"></script>
 <script src="ringkasan.js?v=6201ac149d"></script>
 </body>
 </html>

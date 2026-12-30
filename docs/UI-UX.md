@@ -109,6 +109,10 @@ Halaman Pengguna untuk menambah, menonaktifkan, mengganti peran, dan mengatur ul
 
 Tabel hak (baris) dan peran (kolom) dengan kotak centang; perubahan baru berlaku setelah Simpan. Menu, halaman, dan tombol yang bukan hak pengguna disembunyikan, bukan dinonaktifkan. Kolom Admin dan peran yang haknya melebihi pengguna terkunci.
 
+### 9. Pengaturan aplikasi (`gambar/14-pengaturan-aplikasi.png`)
+
+Identitas (nama aplikasi dan instansi) dan notifikasi email dalam satu formulir. Baris di atas isian email menyatakan apakah pengirim otomatis berjalan. Tombol email percobaan mati selama ada perubahan yang belum disimpan.
+
 ## Penulisan
 
 - Tombol berupa kata kerja dan objek: "Tambah kendaraan", "Ekspor Excel".

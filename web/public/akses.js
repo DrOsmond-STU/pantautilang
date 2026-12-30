@@ -1,4 +1,4 @@
-// Halaman pengaturan: Jadwal, Pengguna, dan Hak akses. Dipanggil gambarKerangka() di app.js.
+// Halaman pengaturan: Jadwal, Pengguna, Hak akses, dan Pengaturan aplikasi. Dipanggil gambarKerangka() di app.js.
 function isiJadwal() {
   const f = $('#formJadwal').elements, s = state.settings;
   const sat = [1440, 60, 1].find((x) => s.ulangMenit % x === 0);
@@ -108,5 +108,35 @@ $('#formPeran').onsubmit = async (e) => {
   galat.textContent = r.error || '';
   if (r.error) return;
   f.reset(); muatPeran(); pesan('Peran ditambahkan. Atur haknya di tabel.');
+};
+// Pengaturan aplikasi dan email
+const fApl = $('#hlmAplikasi');
+fApl.emailJam.append(...Array.from({ length: 24 }, (_, j) => pilihan(j, `${String(j).padStart(2, '0')}.00`)));
+async function muatAplikasi() {
+  const r = await kirim({ t: 'aplikasi' });
+  if (r.error) return pesan(r.error);
+  for (const e of fApl.elements) if (e.name in r) e.type === 'checkbox' ? e.checked = r[e.name] : e.value = r[e.name];
+  $('.galat', fApl).textContent = '';
+  $('#btnCobaEmail').disabled = !r.emailPenerima;
+  $('#ketEmail').textContent = !r.pengirimJalan ? 'Pengirim otomatis di server tidak berjalan, jadi notifikasi belum terkirim. Hubungi pengelola server.'
+    : r.gagalKirim ? 'Kiriman terakhir ditolak server email. Aplikasi mencobanya lagi setiap 10 menit.'
+      : 'Kejadian baru dikumpulkan dan dikirim paling lambat 10 menit kemudian.';
+  $('#ketEmail').classList.toggle('galat2', !r.pengirimJalan || r.gagalKirim);
+}
+// Email percobaan memakai alamat yang tersimpan, jadi perubahan harus disimpan dulu
+fApl.oninput = () => { $('#btnCobaEmail').disabled = true; };
+fApl.onsubmit = async (e) => {
+  e.preventDefault();
+  const aplikasi = Object.fromEntries([...fApl.elements].filter((x) => x.name).map((x) => [x.name, x.type === 'checkbox' ? x.checked : x.value]));
+  const r = await kirim({ t: 'aplikasi_simpan', aplikasi });
+  $('.galat', fApl).textContent = r.error || '';
+  if (r.error) return;
+  await muatAplikasi(); await muat(); pesan('Pengaturan disimpan');
+};
+$('#btnCobaEmail').onclick = async () => {
+  $('#btnCobaEmail').disabled = true;
+  const r = await kirim({ t: 'email_coba' });
+  $('#btnCobaEmail').disabled = false;
+  pesan(r.error || 'Email percobaan dikirim. Periksa kotak masuk dan folder spam.');
 };
 window.addEventListener('beforeunload', (e) => { if (diubah.size) e.preventDefault(); });

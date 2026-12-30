@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/inti.php';
+require __DIR__ . '/surat.php';
 
 function kendaraanKeluar(array $v): array {
     $v['aktif'] = (bool) $v['aktif'];
@@ -102,6 +103,10 @@ function tambahPengguna(array $m, string $peran): int {
 
 // Aksi tanpa masuk
 $umum = [
+    // Nama aplikasi untuk halaman masuk. Sebelum admin dibuat, tabelnya belum ada.
+    'identitas' => function (): array {
+        try { return identitas(); } catch (PDOException) { return array_intersect_key(APLIKASI_AWAL, ['nama' => 1, 'instansi' => 1]); }
+    },
     'buat_admin' => function (array $m): array {
         $benar = (string) (konfig()['token_awal'] ?? '');
         if ($benar === '' || !is_string($m['token'] ?? null) || !hash_equals($benar, $m['token'])) throw new Galat('Tautan pembuatan admin tidak berlaku.');
@@ -138,6 +143,7 @@ const HAK_AKSI = [
     'antrean' => ['cek'], 'hasil' => ['cek'],
     'tangani' => ['tangani'], 'tangani_hapus' => ['tangani', 'hapus_tangani'],
     'setelan' => ['atur_jadwal'],
+    'aplikasi' => ['atur_aplikasi'], 'aplikasi_simpan' => ['atur_aplikasi'], 'email_coba' => ['atur_aplikasi'],
     'pengguna' => ['kelola_pengguna'], 'pengguna_tambah' => ['kelola_pengguna'], 'pengguna_aktif' => ['kelola_pengguna'],
     'pengguna_sandi' => ['kelola_pengguna'], 'pengguna_peran' => ['kelola_pengguna'],
     'peran' => ['kelola_peran'], 'peran_simpan' => ['kelola_peran'], 'peran_hapus' => ['kelola_peran'],
@@ -158,8 +164,8 @@ $aksi = [
         return ['ok' => true];
     },
     'data' => fn (array $m, array $saya): array => !bisa($saya, 'lihat_ringkasan', 'lihat_eksekutif', 'lihat_kendaraan')
-        ? ['saya' => $saya, 'settings' => setelan(), 'ringkasan' => ['sejak' => (object) [], 'baru' => 0, 'selesai' => 0, 'bulan' => []], 'vehicles' => [], 'penanganan' => []]
-        : ['saya' => $saya, 'settings' => setelan(), 'ringkasan' => ringkasan(),
+        ? ['saya' => $saya, 'aplikasi' => identitas(), 'settings' => setelan(), 'ringkasan' => ['sejak' => (object) [], 'baru' => 0, 'selesai' => 0, 'bulan' => []], 'vehicles' => [], 'penanganan' => []]
+        : ['saya' => $saya, 'aplikasi' => identitas(), 'settings' => setelan(), 'ringkasan' => ringkasan(),
         // Tanpa hak halaman Kendaraan, nomor rangka, mesin, dan teks hasil tidak ikut dikirim
         'vehicles' => array_map('kendaraanKeluar', q('SELECT ' . (bisa($saya, 'lihat_kendaraan') ? '*' : 'id, plat, kendaraan, pemilik, aktif, status, lastCheck, dibuat') . ' FROM kendaraan')->fetchAll()),
         'penanganan' => q('SELECT id, vid, plat, tahap, tanggal, pic, catatan, dibuat, oleh, oleh_id FROM penanganan ORDER BY dibuat DESC, id DESC')->fetchAll(),
@@ -258,6 +264,41 @@ $aksi = [
         }
         return ['ok' => true];
     },
+    'aplikasi' => function (): array {
+        $a = aplikasi();
+        // Cron berjalan tiap 10 menit; lebih dari 30 menit berarti pengirimnya berhenti
+        return array_filter($a, fn ($k) => !str_starts_with($k, 'surat'), ARRAY_FILTER_USE_KEY)
+            + ['pengirimJalan' => $a['suratJalan'] > time() - 1800, 'gagalKirim' => $a['suratGalat'] > 0];
+    },
+    'aplikasi_simpan' => function (array $m): array {
+        $a = (array) ($m['aplikasi'] ?? []);
+        $nama = teks($a['nama'] ?? '', 40);
+        if ($nama === '') throw new Galat('Isi nama aplikasi.');
+        $penerima = daftarPenerima($a['emailPenerima'] ?? '');
+        if (!empty($a['emailAktif']) && !$penerima) throw new Galat('Isi minimal satu alamat email penerima.');
+        $ringkas = $a['emailRingkas'] ?? null;
+        if (!in_array($ringkas, ['tidak', 'harian', 'mingguan'], true)) throw new Galat('Pilih jadwal email ringkasan.');
+        $baru = ['nama' => $nama, 'instansi' => teks($a['instansi'] ?? '', 100), 'emailAktif' => !empty($a['emailAktif']), 'emailPenerima' => implode(', ', $penerima),
+            'emailTilang' => !empty($a['emailTilang']), 'emailTangani' => !empty($a['emailTangani']), 'emailRingkas' => $ringkas, 'emailJam' => max(0, min(23, (int) ($a['emailJam'] ?? 7)))];
+        $lama = aplikasi();
+        if ($baru['emailAktif'] && !$lama['emailAktif']) {
+            // Baru dinyalakan: mulai dari kejadian sesudah ini
+            $baru['suratRiwayat'] = (int) q('SELECT COALESCE(MAX(id), 0) FROM riwayat')->fetchColumn();
+            $baru['suratTangani'] = (int) q('SELECT COALESCE(MAX(id), 0) FROM penanganan')->fetchColumn();
+        }
+        // Jam yang sudah lewat hari ini berlaku mulai besok, bukan langsung terkirim
+        $ubah = $baru['emailAktif'] !== $lama['emailAktif'] || $baru['emailJam'] !== $lama['emailJam'] || $ringkas !== $lama['emailRingkas'];
+        if ($ubah && (int) wib()->format('G') >= $baru['emailJam']) $baru['suratRingkas'] = wib()->format('Y-m-d');
+        dalamTransaksi(fn () => simpanSetelan($baru));
+        return ['ok' => true];
+    },
+    'email_coba' => function (array $m, array $saya): array {
+        if (aplikasi()['emailPenerima'] === '') throw new Galat('Isi dan simpan alamat email penerima dulu.');
+        if (!kirimSurat('Email percobaan', "Ini email percobaan yang dikirim oleh $saya[nama] pada " . tanggalId(wib()) . ' pukul ' . wib()->format('H.i') . " WIB.\nBila Anda menerimanya, notifikasi email sudah bisa dipakai.")) {
+            throw new Galat('Server email hosting menolak kiriman. Coba lagi beberapa menit lagi.');
+        }
+        return ['ok' => true];
+    },
     'pengguna' => fn (array $m, array $saya): array => ['peran' => daftarPeran($saya), 'pengguna' => array_map(
         fn ($p) => ['id' => (int) $p['id'], 'aktif' => (bool) $p['aktif']] + $p,
         q('SELECT id, akun, nama, peran, aktif FROM pengguna ORDER BY nama')->fetchAll())],
@@ -299,6 +340,8 @@ $aksi = [
         $izin = array_intersect(array_keys(IZIN), array_filter((array) ($m['izin'] ?? []), 'is_string'));
         // Fitur kendaraan tidak bisa dipakai tanpa halamannya
         if (array_intersect($izin, ['ubah_kendaraan', 'hapus_kendaraan', 'cek']) || (array_intersect($izin, ['tangani', 'hapus_tangani']) && !in_array('lihat_ringkasan', $izin, true))) $izin[] = 'lihat_kendaraan';
+        // Pengatur email bisa mengirim isi ringkasan ke alamat mana pun, jadi ia memang harus boleh melihatnya
+        if (in_array('atur_aplikasi', $izin, true)) $izin[] = 'lihat_ringkasan';
         $izin = array_values(array_unique($izin));
         $kode = $lama['kode'] ?? 'p' . bin2hex(random_bytes(4));
         wajibSetara($saya, ['kode' => $kode, 'nama' => $nama, 'izin' => $izin]);
