@@ -23,6 +23,9 @@ function hitungRingkasan(vehicles, settings, r, now = Date.now()) {
 
 // Kalimat disusun dari angka, tanpa menebak hal yang tidak tercatat
 function kalimatRingkasan(h, now = Date.now()) {
+  if (!h.total) return { judul: 'Belum ada kendaraan di database', isi: [
+    ['Kondisi', 'Belum ada data yang bisa diringkas, jadi semua angka masih nol.'],
+    ['Tindak lanjut', 'Impor data kendaraan dari Excel atau tambahkan satu per satu, lalu lakukan pengecekan pertama.']] };
   const judul = h.tilang ? `${angka(h.tilang)} dari ${angka(h.total)} kendaraan tercatat ada tilang`
     : h.pantau && h.terkini === h.pantau ? 'Tidak ada tilang pada semua kendaraan yang dipantau'
       : 'Belum ada tilang tercatat, tetapi pengecekan belum lengkap';
@@ -90,19 +93,17 @@ function grafikBulan(bulan) {
 }
 
 function gambarRingkasan() {
-  const kosong = !state.vehicles.length;
-  $('#ringkasKosong').hidden = !kosong; $('#ringkasIsi').hidden = kosong;
-  if (kosong) return;
   const h = hitungRingkasan(state.vehicles, state.settings, state.ringkasan), k = kalimatRingkasan(h);
   $('#judulRingkas').textContent = k.judul;
+  $('#btnImporRingkas').hidden = !!h.total;
   $('#tanggalRingkas').textContent = `Per ${waktu(Date.now())}, disusun otomatis dari hasil yang dicatat pengguna.`;
   $('#isiRingkas').replaceChildren(...k.isi.flatMap(([a, b]) => [el('dt', '', a), el('dd', '', b)]));
   $('#angka').replaceChildren(...[
-    ['Kendaraan dipantau', angka(h.pantau), h.total > h.pantau ? `dari ${angka(h.total)} di database` : 'semua di database'],
-    ['Ada tilang', angka(h.tilang), `${persen(h.tilang, h.total)}% dari semua kendaraan`],
+    ['Kendaraan dipantau', angka(h.pantau), !h.total ? 'belum ada data' : h.total > h.pantau ? `dari ${angka(h.total)} di database` : 'semua di database'],
+    ['Ada tilang', angka(h.tilang), `${persen(h.tilang, h.total)}% dari semua kendaraan`, h.tilang ? 'tilang' : ''],
     ['Perlu dicek', angka(h.tempo), h.belumPantau ? `${angka(h.belumPantau)} belum pernah dicek` : 'hasil lama atau belum ada'],
     ['Hasil terkini', `${persen(h.terkini, h.pantau)}%`, `berumur kurang dari ${lama(state.settings.ulangMenit)}`]
-  ].map(([a, b, c]) => el('div', 'kartu', el('p', 'nama', a), el('p', 'besar', b), el('p', 'redup', c))));
+  ].map(([a, b, c, d]) => el('div', `kartu ${d || ''}`, el('p', 'nama', a), el('p', 'besar', b), el('p', 'redup', c))));
   $('#grafikStatus').replaceChildren(...grafikStatus(h));
   grafikBulan(state.ringkasan.bulan);
   $('#daftarTilang').replaceChildren(...h.daftar.slice(0, 10).map((v) => el('tr', '',
@@ -112,7 +113,7 @@ function gambarRingkasan() {
     el('td', '', waktu(v.lastCheck)),
     el('td', 'layar', tombol('Riwayat', () => bukaRiwayat(v))))));
   $('#tabelTilang').hidden = !h.daftar.length;
-  $('#ketTilang').textContent = !h.daftar.length ? 'Tidak ada kendaraan yang tercatat ada tilang.'
+  $('#ketTilang').textContent = !h.total ? 'Belum ada kendaraan di database.' : !h.daftar.length ? 'Tidak ada kendaraan yang tercatat ada tilang.'
     : h.daftar.length > 10 ? `10 catatan terlama dari ${angka(h.daftar.length)} kendaraan` : 'Diurutkan dari catatan terlama';
   $('#semuaTilang').hidden = h.daftar.length <= 10;
   $('#semuaTilang').textContent = `Lihat semua ${angka(h.daftar.length)} kendaraan`;

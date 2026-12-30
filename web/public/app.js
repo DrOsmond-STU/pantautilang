@@ -110,7 +110,7 @@ function gambar() {
 
   const list = tampil();
   $('#isi').replaceChildren(...list.map(baris));
-  $('.tabel table').hidden = !list.length;
+  $('#hlmKendaraan table').hidden = !list.length;
   const k = $('#kosong'); k.hidden = !!list.length;
   if (!list.length) k.replaceChildren(...(semua.length ? [el('p', '', 'Tidak ada kendaraan yang sesuai.')]
     : [el('p', '', 'Isi database lewat Excel atau tambahkan satu per satu.'), tombol('Impor Excel', bukaImpor, 'utama')]));

@@ -74,7 +74,8 @@ with Server() as server, sync_playwright() as p:
     for k, v in dict(nama='Admin Uji', akun='admin', sandi='rahasia-1234').items(): a.fill(f'[name={k}]', v)
     a.click('button.utama')
     a.wait_for_selector('text=Belum ada kendaraan')
-    assert a.is_visible('#ringkasKosong') and not a.is_visible('#ringkasIsi')
+    assert a.is_visible('#btnImporRingkas') and a.is_visible('#grafikStatus'); cocok(a.locator('#angka .kartu').count(), 4)
+    if GAMBAR: a.screenshot(path=str(TMP.parent / 'kosong.png'))
     assert not a.is_visible('#pasang'), 'ekstensi tidak terdeteksi'
 
     fungsi = re.search(r'function saran\(teks\) \{.*?\n  \}', isi.read_text(encoding='utf-8'), re.S)[0]
@@ -125,7 +126,7 @@ with Server() as server, sync_playwright() as p:
     a.bring_to_front(); a.wait_for_timeout(400); foto(a, '1-dashboard.png')
     cocok(a.inner_text('#ringkas'), 'Tidak ada yang perlu dicek sekarang')
 
-    a.click('#tabRingkasan')
+    a.click('#tabRingkasan'); assert not a.is_visible('#btnImporRingkas')
     cocok(a.inner_text('#judulRingkas'), '1 dari 4 kendaraan tercatat ada tilang')
     cocok(a.locator('#angka .besar').all_inner_texts(), ['4', '1', '0', '75%'])
     cocok(a.locator('#grafikStatus .nilai').all_inner_texts(), ['1', '2', '1', '0'])

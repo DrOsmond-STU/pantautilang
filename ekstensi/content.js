@@ -43,14 +43,14 @@
   const css = `
     :host{all:initial}
     .p{position:fixed;right:16px;bottom:16px;z-index:2147483647;width:320px;max-width:calc(100vw - 32px);box-sizing:border-box;
-      background:#16201d;color:#fff;border-radius:12px;padding:16px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 8px 30px #0005}
-    .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#c3cdc9;font-size:13px}
-    .plat{display:inline-block;background:#fff;color:#16201d;border-radius:6px;padding:4px 12px;font-weight:700;font-size:20px;letter-spacing:.04em;
-      box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3.5px #16201d}
+      background:#0e3254;color:#fff;border-radius:12px;padding:16px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 8px 30px #0005}
+    .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#b9cde0;font-size:13px}
+    .plat{display:inline-block;background:#fff;color:#0e3254;border-radius:6px;padding:4px 12px;font-weight:700;font-size:20px;letter-spacing:.04em;
+      box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3.5px #0e3254}
     p{margin:12px 0}.galat{color:#ffb4ab;font-weight:600}.kutip{max-height:110px;overflow:auto;background:#ffffff14;border-radius:6px;padding:8px;font-size:13px;white-space:pre-wrap;color:#e4eae8}
     .b{display:grid;gap:8px}button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 12px;cursor:pointer;background:#ffffff1f;color:#fff;text-align:left}
     button:hover{background:#ffffff33}button:focus-visible{outline:3px solid #8fd3ff;outline-offset:2px}
-    .saran{background:#fff;color:#16201d}.saran:hover{background:#e6ecea}
+    .saran{background:#fff;color:#0e3254}.saran:hover{background:#e6ecea}
     .kecil{display:flex;gap:8px;margin-top:8px}.kecil button{flex:1;font-weight:500;font-size:13px;text-align:center;padding:8px}
     .x{padding:4px 8px;background:none;font-size:13px;font-weight:500;text-decoration:underline}`;
 

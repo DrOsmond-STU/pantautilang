@@ -20,21 +20,23 @@ Notifikasi / "Mulai cek"
 
 ## Gaya visual
 
-Ciri khasnya adalah pelat nomor: putih, huruf tebal, garis tepi gelap. Dipakai untuk setiap nomor polisi di tabel dan panel. Elemen lain dibuat tenang.
+Ciri khasnya adalah pelat nomor: putih, huruf tebal, garis tepi gelap. Dipakai untuk setiap nomor polisi di tabel dan panel. Kepala halaman berupa pita biru laut selebar layar berisi navigasi, kondisi sekarang, "Mulai cek", dan tab; isi berupa kartu putih di atas latar biru muda.
 
 | Token | Nilai | Pemakaian |
 |---|---|---|
-| `--ink` | `#16201d` | Teks, tombol utama, panel |
-| `--redup` | `#56635f` | Teks pendukung, status belum dicek |
-| `--garis` | `#d5dcd9` | Garis tepi tombol |
-| `--dasar` | `#edf1ef` | Latar halaman, garis tabel |
+| `--laut` | `#0e3254` | Pita kepala halaman, halaman masuk, panel di situs ETLE |
+| `--biru` | `#0b5cad` | Tombol utama, saringan terpilih |
+| `--ink` | `#10253a` | Teks |
+| `--redup` | `#516275` | Teks pendukung, status belum dicek |
+| `--garis` | `#cfdae5` | Garis tepi tombol |
+| `--dasar` | `#e9f0f7` | Latar halaman, garis tabel |
 | `--kertas` | `#ffffff` | Permukaan |
 | `--merah` | `#b3261e` | Ada tilang, hapus, badge |
 | `--hijau` | `#1b6e43` | Tidak ada tilang |
 | `--kuning` | `#7a5200` | Data tidak cocok, perlu dicek ulang |
 
 - Merah, hijau, dan kuning hanya untuk status dan tindakan hapus.
-- Huruf: `system-ui`. Isi 15px, keterangan 13-14px, judul dialog 19px, ringkasan 26px. Angka tabel memakai `tabular-nums`.
+- Huruf: `system-ui`. Isi 15px, keterangan 13-14px, judul dialog 19px, ringkasan 26px, angka utama 34px. Angka tabel memakai `tabular-nums`.
 - Sudut: tombol 8px, permukaan 12px, dialog 14px. Bayangan hanya pada dialog dan panel.
 - Lebar isi maksimal 1180px. Hanya mode terang.
 
@@ -42,12 +44,12 @@ Ciri khasnya adalah pelat nomor: putih, huruf tebal, garis tepi gelap. Dipakai u
 
 ### 0. Ringkasan (`gambar/9-ringkasan.png`)
 
-Tab pertama yang terbuka setelah masuk, untuk pimpinan yang perlu tahu kondisi tanpa membaca tabel. Bila belum ada kendaraan, isinya diganti ajakan Impor Excel.
+Tab pertama yang terbuka setelah masuk, untuk pimpinan yang perlu tahu kondisi tanpa membaca tabel. Semua bagian selalu tampil. Bila belum ada kendaraan, angkanya nol dan ringkasan berisi ajakan Impor Excel. Angka utama berada paling atas.
 
 - **Ringkasan eksekutif:** satu kalimat kesimpulan, lalu Kondisi, Kelengkapan, 30 hari terakhir, dan Tindak lanjut. Bila pengecekan belum lengkap, kesimpulan mengatakannya dan tidak menyebut "aman".
 - **Angka utama:** dipantau, ada tilang, perlu dicek, hasil terkini.
 - **Status kendaraan:** batang mendatar; klik untuk membuka tab Kendaraan dengan saringan itu.
-- **Pengecekan 6 bulan terakhir:** batang bertumpuk, dengan legenda, keterangan saat disorot, dan tabel. Abu-abu `#84948e` untuk yang tanpa catatan tilang.
+- **Pengecekan 6 bulan terakhir:** batang bertumpuk, dengan legenda, keterangan saat disorot, dan tabel. Abu-abu `#7b8da3` untuk yang tanpa catatan tilang.
 - **Kendaraan dengan tilang:** 10 catatan terlama.
 - **Cetak:** hanya isi tab, tanpa tombol dan navigasi.
 

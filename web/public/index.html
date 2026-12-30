@@ -6,9 +6,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pantau Tilang Kendaraan</title>
 <link rel="icon" href="icons/32.png">
-<link rel="stylesheet" href="app.css?v=8e287dd5e5">
+<link rel="stylesheet" href="app.css?v=c43aeb775d">
 </head>
 <body>
+<div class="pita">
 <header>
   <h1>Pantau Tilang</h1>
   <nav>
@@ -19,8 +20,6 @@
     <button id="btnTambah">Tambah kendaraan</button>
   </nav>
 </header>
-
-<main>
   <section class="pasang" id="pasang" hidden>
     <p>Ekstensi Pantau Tilang belum terpasang di browser ini. Ekstensi diperlukan untuk mengisi form ETLE dan menampilkan pengingat.</p>
     <button id="btnPasang">Pasang ekstensi</button>
@@ -37,21 +36,19 @@
     <button id="tabRingkasan">Ringkasan</button>
     <button id="tabKendaraan">Kendaraan</button>
   </div>
+</div>
+
+<main>
 
   <div id="hlmRingkasan" hidden>
-  <section class="panel kosong" id="ringkasKosong">
-    <h2>Ringkasan eksekutif</h2>
-    <p>Belum ada data untuk diringkas. Isi data kendaraan dulu, lalu lakukan pengecekan.</p>
-    <button class="utama" id="btnImporRingkas">Impor Excel</button>
-  </section>
-  <div id="ringkasIsi">
+    <div class="angka" id="angka"></div>
     <section class="panel eksekutif">
       <div class="atas"><h2>Ringkasan eksekutif</h2><button id="btnCetak" class="layar">Cetak atau simpan PDF</button></div>
       <p class="besar" id="judulRingkas"></p>
       <dl id="isiRingkas"></dl>
+      <button class="utama layar" id="btnImporRingkas">Impor Excel</button>
       <p class="redup" id="tanggalRingkas"></p>
     </section>
-    <div class="angka" id="angka"></div>
     <div class="grafik">
       <section class="panel">
         <h2>Status kendaraan</h2>
@@ -77,8 +74,6 @@
       </table></div>
       <button id="semuaTilang" class="layar"></button>
     </section>
-  </div>
-
   </div>
 
   <div id="hlmKendaraan">
@@ -190,7 +185,7 @@
 <div id="pesan" role="status"></div>
 <script src="lib/xlsx.full.min.js?v=cc015130aa"></script>
 <script src="common.js?v=502fd5cd75"></script>
-<script src="app.js?v=b915790d0e"></script>
-<script src="ringkasan.js?v=062baa3402"></script>
+<script src="app.js?v=84b88ef5e1"></script>
+<script src="ringkasan.js?v=2390cfc828"></script>
 </body>
 </html>
